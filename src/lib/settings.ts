@@ -893,3 +893,13 @@ export const SETTING_AD_REPEAT_GUARD = 'ad_repeat_guard_on';
 export async function adRepeatGuardOn(): Promise<boolean> {
   return getSettingBool(SETTING_AD_REPEAT_GUARD, false).catch(() => false);
 }
+
+/**
+ * ميزة الهويات الإضافية وربط الحسابات — موقوفة افتراضياً بقرار المالك (2026-11-27): كل حساب ينشر باسمه
+ * فقط (وصاحب المتجر باسمه أو باسم متجره)، ولا تبديل بين حسابات بدخول واحد. الإيقاف لا يحذف أي صف:
+ * الهويات المكررة والروابط القديمة تبقى في القاعدة خاملة.
+ */
+export const SETTING_IDENTITIES_ON = 'identities_on';
+export async function identitiesOn(): Promise<boolean> {
+  return getSettingBool(SETTING_IDENTITIES_ON, false).catch(() => false);
+}

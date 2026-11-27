@@ -1,3 +1,4 @@
+import { identitiesOn } from '@/lib/settings';
 import Image from 'next/image';
 import Link from 'next/link';
 import { cookies } from 'next/headers';
@@ -90,7 +91,9 @@ export default async function ProfilesPage({ searchParams }: { searchParams: Pro
   const otherLinked = linked.filter((a) => a.id !== session.uid);
   const primaryVerified = (me?.primary_verified ?? 0) === 1;
   const pOtpStage = sp.potp === '1';
-  const paidOn = !!memberSub?.featurePaid;
+  // الميزة موقوفة من الإدارة: لا باقات ولا إضافة هويات ولا ربط حسابات — يبقى الحساب ومتاجره.
+  const idOn = await identitiesOn();
+  const paidOn = idOn && !!memberSub?.featurePaid;
 
   return (
     <div className="space-y-5">
@@ -288,6 +291,7 @@ export default async function ProfilesPage({ searchParams }: { searchParams: Pro
         </div>
       )}
 
+      {idOn && (<>
       {/* إضافة حساب (هوية شخصية) — مطويّة خلف زر، تنفتح حقولها عند الضغط فقط (لا حقول مفتوحة مربكة) */}
       <div className="card-3d rounded-2xl p-4">
         <h2 className="mb-1 flex items-center gap-1 text-sm font-extrabold text-primary"><UserRound className="h-4 w-4" /> الحسابات (الهويات الشخصية)</h2>
@@ -302,6 +306,8 @@ export default async function ProfilesPage({ searchParams }: { searchParams: Pro
           </div>
         </details>
       </div>
+
+      </>)}
 
       {/* المتاجر — فتح متجر (وتعدّد المتاجر) */}
       <div id="stores" className="card-3d rounded-2xl p-4">
@@ -336,6 +342,7 @@ export default async function ProfilesPage({ searchParams }: { searchParams: Pro
         )}
       </div>
 
+      {idOn && (<>
       {/* حساباتي المرتبطة — ربط وتبديل (كل حساب يبقى مستقلاً) */}
       <div id="merge" className="card-3d rounded-2xl border-2 border-amber-300 p-4">
         <h2 className="mb-1 flex items-center gap-1 text-sm font-extrabold text-amber-700"><Link2 className="h-4 w-4" /> حساباتي المرتبطة — إضافة حساب موجود</h2>
@@ -446,6 +453,7 @@ export default async function ProfilesPage({ searchParams }: { searchParams: Pro
 
         <p className="mt-3 flex items-start gap-1 text-[11px] text-amber-700"><ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" /> تُدير حساباتك المرتبطة (وتفكّها) أيضاً من <Link href="/account/identities" className="font-bold underline">صفحة الحسابات المرتبطة</Link>.</p>
       </div>
+      </>)}
     </div>
   );
 }

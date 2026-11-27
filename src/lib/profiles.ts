@@ -1,3 +1,4 @@
+import { identitiesOn } from './settings';
 import 'server-only';
 import { cookies } from 'next/headers';
 import { prisma } from './prisma';
@@ -79,7 +80,8 @@ function normColor(v: string | null | undefined): string | null {
 /** الهوية الشخصية الافتراضية للمستخدم — تُنشأ من بياناته الحالية إن لم توجد. */
 export async function ensureDefaultProfile(userId: number): Promise<Profile> {
   await ensure();
-  const existing = await prisma.profiles.findFirst({ where: { user_id: BigInt(userId), is_default: 1 } }).catch(() => null);
+  // الأقدم دائماً: لو وُجدت أساسيتان مكررتان (16 عضواً ورثوها) فالمعتمدة واحدة ثابتة لا تتبدل بين طلب وآخر.
+  const existing = await prisma.profiles.findFirst({ where: { user_id: BigInt(userId), is_default: 1, type: 'personal' }, orderBy: { id: 'asc' } }).catch(() => null);
   if (existing) return toProfile(existing as Row, await avatarUrls([existing.avatar || 0]));
   const u = await prisma.users.findUnique({
     where: { id: BigInt(userId) },
@@ -119,7 +121,9 @@ export async function getUserProfiles(userId: number): Promise<Profile[]> {
   await ensure();
   await ensureDefaultProfile(userId);
   await syncStoreProfiles(userId);
-  const rows = await prisma.profiles.findMany({ where: { user_id: BigInt(userId) }, orderBy: [{ is_default: 'desc' }, { id: 'asc' }] }).catch(() => []);
+  const all = await prisma.profiles.findMany({ where: { user_id: BigInt(userId) }, orderBy: [{ is_default: 'desc' }, { id: 'asc' }] }).catch(() => []);
+  // الميزة موقوفة: الحساب نفسه (أقدم هوية أساسية) ومتاجره فقط — لا هويات إضافية ولا مكررة.
+  const rows = (await identitiesOn()) ? all : (() => { const main = all.find((r) => r.type === 'personal' && r.is_default === 1); return all.filter((r) => r.type === 'store' || r === main); })();
   const avatarMap = await avatarUrls(rows.map((r) => r.avatar || 0));
   return rows.map((r) => toProfile(r as Row, avatarMap));
 }
@@ -131,7 +135,8 @@ export async function getActiveProfile(userId: number): Promise<Profile> {
   const wanted = Number(raw);
   if (wanted > 0) {
     const p = await prisma.profiles.findFirst({ where: { id: BigInt(wanted), user_id: BigInt(userId) } }).catch(() => null);
-    if (p) return toProfile(p as Row, await avatarUrls([p.avatar || 0]));
+    // والميزة موقوفة لا تُقبل من الكوكي إلا هوية متجر؛ أي هوية شخصية تُرد إلى حساب العضو نفسه.
+    if (p && (p.type === 'store' || (await identitiesOn()))) return toProfile(p as Row, await avatarUrls([p.avatar || 0]));
   }
   return ensureDefaultProfile(userId);
 }
@@ -208,6 +213,7 @@ type ProfileInput = { name: string; phone: string; whatsapp: string; email: stri
 
 export async function createPersonalProfile(userId: number, data: ProfileInput): Promise<{ ok: boolean; error?: string }> {
   await ensure();
+  if (!(await identitiesOn())) return { ok: false, error: 'off' };
   const name = data.name.trim().slice(0, 120);
   if (!name) return { ok: false, error: 'name' };
   const handle = normalizeHandle(data.handle);

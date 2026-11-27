@@ -1,3 +1,4 @@
+import { identitiesOn } from './settings';
 import 'server-only';
 import { prisma } from './prisma';
 import { ensureSchema } from '@/data/schema-sync';
@@ -8,6 +9,8 @@ const ensure = ensureSchema;
 /** كل معرّفات الحسابات المرتبطة بحساب معيّن (نفس المالك) — يشمل الحساب نفسه. */
 export async function linkedUserIds(userId: number): Promise<number[]> {
   await ensure();
+  // الميزة موقوفة: كل حساب مستقل بدخوله، والروابط القديمة تبقى في القاعدة بلا أثر.
+  if (!(await identitiesOn())) return [userId];
   const me = await prisma.account_links.findUnique({ where: { user_id: BigInt(userId) }, select: { group_id: true } }).catch(() => null);
   if (!me) return [userId];
   const rows = await prisma.account_links.findMany({ where: { group_id: me.group_id }, select: { user_id: true } }).catch(() => []);
@@ -74,6 +77,7 @@ export async function setLinkMode(ownerId: number, targetId: number, mode: 'dire
  *  لمجموعته. لا يُدمج شيء ولا يُحذف — فقط علاقة «نفس المالك» للتبديل بينهما. */
 export async function verifyAndLinkOwn(ownerId: number, identifier: string, password: string, factorCode = ''): Promise<{ ok: true; name: string } | { ok: false; error: string }> {
   await ensure();
+  if (!(await identitiesOn())) return { ok: false, error: 'off' }; // الميزة موقوفة: لا ربط جديد
   const { verifyLogin } = await import('./login-core');
   const res = await verifyLogin((identifier || '').trim(), password || '', factorCode);
   if (!res.ok) return { ok: false, error: res.error };
@@ -96,6 +100,7 @@ export async function verifyAndLinkOwn(ownerId: number, identifier: string, pass
  *  أو حساب يخصّ مجموعة مالك آخر. */
 export async function linkVerifiedAccount(ownerId: number, targetUid: number): Promise<{ ok: boolean; error?: string; name?: string }> {
   await ensure();
+  if (!(await identitiesOn())) return { ok: false, error: 'off' }; // الميزة موقوفة: لا ربط جديد
   if (!targetUid || targetUid === ownerId) return { ok: false, error: 'self' };
   const u = await prisma.users.findUnique({ where: { id: BigInt(targetUid) }, select: { name: true, userName: true, is_admin: true } }).catch(() => null);
   if (!u) return { ok: false, error: 'notfound' };

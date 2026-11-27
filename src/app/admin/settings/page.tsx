@@ -1,5 +1,5 @@
 import { cleanDomainVerification } from '@/lib/domain-verification';
-import { getSetting as getSettingRaw, SETTING_DOMAIN_VERIFICATION, getAdMaxImages, adRepeatGuardOn } from '@/lib/settings';
+import { getSetting as getSettingRaw, SETTING_DOMAIN_VERIFICATION, getAdMaxImages, adRepeatGuardOn, identitiesOn } from '@/lib/settings';
 import { apnsConfigured } from '@/lib/apns';
 import { AccessPage } from '@/components/access-boundary';
 import { AccessBoundary } from '@/components/access-boundary';
@@ -38,6 +38,7 @@ export default async function AdminSettings({ searchParams }: { searchParams: Pr
   const apnsReady = apnsConfigured();
   const adMaxImages = await getAdMaxImages();
   const repeatGuardOn = await adRepeatGuardOn();
+  const idFeatureOn = await identitiesOn();
   const domainVerification = cleanDomainVerification(await getSettingRaw(SETTING_DOMAIN_VERIFICATION, ''));
   return (
     <div className="max-w-lg space-y-4">
@@ -90,6 +91,11 @@ export default async function AdminSettings({ searchParams }: { searchParams: Pr
           <span className="block text-xs text-muted-foreground">كم متجراً يستطيع العضو فتحه تحت حسابه الموحّد (تعدّد المتاجر). 0 = بلا حد. لكل متجر اشتراكه الشهري المستقل.</span>
         </label>
         <AccessBoundary module="pricing" action="manage_settings"><div className="rounded-lg border border-amber-300 bg-amber-50/40 p-3">
+          <label className="mb-2 flex items-start gap-2 rounded-lg border border-amber-300 bg-white p-2 text-sm">
+            <input type="checkbox" name="identitiesOn" defaultChecked={idFeatureOn} className="mt-0.5 h-4 w-4 accent-primary" />
+            <span><b>تفعيل الهويات الإضافية وربط الحسابات</b> — موقوفة افتراضياً: كل حساب ينشر باسمه فقط (وصاحب المتجر باسمه أو باسم متجره)، ولا تبديل بين حسابات بدخول واحد. الإيقاف لا يحذف شيئاً من الحسابات أو الإعلانات.</span>
+          </label>
+          <input type="hidden" name="identitiesOnSent" value="1" />
           <div className="mb-1 text-sm font-bold text-amber-800">باقات الهويات الإضافية (الحساب الرئيسي مجاني)</div>
           <p className="mb-2 text-xs text-muted-foreground">على الحسابات الشخصية فقط — المتاجر مستثناة (لها اشتراكها الشهري المستقل). ٣ باقات، كل باقة عدد حسابات + أسعار المدد. سعر 0 لأي مدة = تلك المدة غير معروضة. الميزة مجانية بالكامل ما لم تضع عدد حسابات وسعراً.</p>
           {identityPlans.map((pl) => (

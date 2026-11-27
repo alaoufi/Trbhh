@@ -1,6 +1,6 @@
 'use server';
 import { cleanDomainVerification } from '@/lib/domain-verification';
-import { SETTING_DOMAIN_VERIFICATION, SETTING_AD_MAX_IMAGES, SETTING_AD_REPEAT_GUARD, clampAdMaxImages } from '@/lib/settings';
+import { SETTING_DOMAIN_VERIFICATION, SETTING_AD_MAX_IMAGES, SETTING_AD_REPEAT_GUARD, SETTING_IDENTITIES_ON, clampAdMaxImages } from '@/lib/settings';
 import { AUDIT_UX_FLAGS, AUDIT_UX_TEXTS } from '@/lib/ux-settings';
 import { redirect } from 'next/navigation';
 import { headers } from 'next/headers';
@@ -797,6 +797,7 @@ export async function saveSettingsAction(formData: FormData) {
       await setSetting(`idpkg${i}_${k}`, String(Math.max(0, parseInt(String(formData.get(`idpkg${i}_${k}`) || '0')) || 0)));
     }
   }
+  if (formData.has('identitiesOnSent')) await setSetting(SETTING_IDENTITIES_ON, formData.get('identitiesOn') !== null ? '1' : '0');
   await setSetting('identity_exempt_days', String(Math.max(0, parseInt(String(formData.get('identityExemptDays') || '0')) || 0)));
   }
   await setSetting(SETTING_HOME_STATS, homeStats);

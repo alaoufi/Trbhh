@@ -97,3 +97,30 @@ export async function subscribeIdentityPlan(userId: number, idx: number, dur: Id
   await prisma.users.update({ where: { id: BigInt(userId) }, data: { identity_paid_until: until, identity_accounts: plan.accounts, identity_plan: plan.name } }).catch(() => {});
   return { ok: true, price };
 }
+
+/** أقصى مهلة تُمنح في مرة واحدة (أيام). */
+export const IDENTITY_GRACE_MAX_DAYS = 3650;
+export function clampGraceDays(n: number): number {
+  return Number.isFinite(n) ? Math.min(IDENTITY_GRACE_MAX_DAYS, Math.max(0, Math.trunc(n))) : 0;
+}
+/** نهاية المهلة الجديدة: تُضاف الأيام إلى الاشتراك الساري إن وُجد، وإلا إلى الآن (فلا تضيع أيام باقية). */
+export function graceUntil(currentUntil: Date | null, days: number, now = Date.now()): Date {
+  const base = currentUntil && currentUntil.getTime() > now ? currentUntil.getTime() : now;
+  return new Date(base + clampGraceDays(days) * 86400_000);
+}
+
+/**
+ * مهلة من الإدارة لعضو بعينه: تمديد اشتراك الهويات الإضافية بلا خصم من رصيده. لا تغيّر أسعار الباقات
+ * ولا المهلة العامة. عدد الحسابات لا ينقص عن عدد هوياته الإضافية الحالية حتى تبقى كلها صالحة للنشر.
+ */
+export async function grantIdentityGrace(userId: number, days: number): Promise<{ ok: boolean; until?: Date }> {
+  await ensureSchema();
+  const d = clampGraceDays(days);
+  if (!Number.isSafeInteger(userId) || userId <= 0 || d <= 0) return { ok: false };
+  const u = await prisma.users.findUnique({ where: { id: BigInt(userId) }, select: { identity_paid_until: true, identity_accounts: true, identity_plan: true } }).catch(() => null);
+  if (!u) return { ok: false };
+  const extras = await prisma.profiles.count({ where: { user_id: BigInt(userId), is_default: 0, type: 'personal' } }).catch(() => 0);
+  const until = graceUntil(u.identity_paid_until, d);
+  await prisma.users.update({ where: { id: BigInt(userId) }, data: { identity_paid_until: until, identity_accounts: Math.max(u.identity_accounts || 0, extras, 1), identity_plan: u.identity_plan || 'مهلة من الإدارة' } });
+  return { ok: true, until };
+}

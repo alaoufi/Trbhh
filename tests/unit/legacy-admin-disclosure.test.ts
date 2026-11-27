@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import type { ReactNode } from 'react';
 
 const state = vi.hoisted(() => ({ keys: new Set<string>(), logs: vi.fn(), user: vi.fn(), dependencies: vi.fn(), aggregate: vi.fn() }));
+vi.mock('@/lib/identity-plans', () => ({ getMemberIdentitySub: vi.fn(async () => ({ featurePaid: true, active: false, paid: false, slots: 0, until: null, planName: null, exemptActive: false, exemptUntil: null })) }));
 vi.mock('@/lib/access-control/guards', () => ({ requireAdminPage: async () => ({ uid: 9 }), readActorAccess: async () => ({ ready: true, keys: state.keys, roles: [] }) }));
 vi.mock('@/components/access-boundary', () => ({ AccessPage: ({ children }: { children: ReactNode }) => children, AccessBoundary: ({ children, module, action = 'view' }: { children: ReactNode; module: string; action?: string }) => state.keys.has(`${module}:${action}`) ? children : null }));
 vi.mock('@/lib/audit', () => ({ listAdminLog: state.logs, getUserAdminLog: state.logs, countAdminLog: async () => 1 }));

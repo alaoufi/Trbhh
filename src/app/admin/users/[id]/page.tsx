@@ -14,10 +14,11 @@ import { redactAdminLog } from '@/lib/admin-audit-visibility';
 import { CATEGORY_LABEL, type GuardCategory } from '@/lib/content-guard';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { updateUserAction, sendUserPasswordAction, setUserPasswordAction, adjustUserBalanceAction, unlinkMemberAccountAction, disposeMemberAccountAction, toggleDirectSaleApprovalAction, adjustMemberDepositAction } from '../../actions';
+import { updateUserAction, sendUserPasswordAction, setUserPasswordAction, adjustUserBalanceAction, grantIdentityGraceAction, unlinkMemberAccountAction, disposeMemberAccountAction, toggleDirectSaleApprovalAction, adjustMemberDepositAction } from '../../actions';
 import { memberSaleExposure } from '@/lib/commerce/deposit';
 import { getUserPackage } from '@/lib/packages';
 import { ConfirmSubmit } from '@/components/confirm-submit';
+import { getMemberIdentitySub } from '@/lib/identity-plans';
 import { linkedAccounts } from '@/lib/account-links';
 import { dispositionFor, inspectMemberDependencies } from '@/lib/member-disposition';
 
@@ -34,12 +35,26 @@ const KIND_LABEL: Record<string, { label: string; icon: React.ElementType }> = {
   account: { label: 'حذف حساب', icon: Trash2 },
 };
 
-export default async function AdminUserDetail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ saved?: string; sent?: string; error?: string; setpass?: string; bal?: string; linked?: string; dsale?: string; created?: string; depositok?: string }> }) {
+export default async function AdminUserDetail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ saved?: string; sent?: string; error?: string; setpass?: string; bal?: string; idgrace?: string; linked?: string; dsale?: string; created?: string; depositok?: string }> }) {
   const session = await requireAdminPage('/admin/users/[id]');
   const {keys} = await readActorAccess(session.uid);
   const { id } = await params;
-  const { saved, sent, error, setpass, bal, linked, dsale, created, depositok } = await searchParams;
+  const { saved, sent, error, setpass, bal, linked, dsale, created, depositok, idgrace } = await searchParams;
   const uid = Number(id);
+  const fmtDay = (iso: string | null) => (iso ? iso.slice(0, 10) : '—');
+  // هويات العضو واشتراكها: تُحمَّل لمن يملك عرض المحافظ فقط (قسمها مالي)، وأي تعذّر يُعرض كقسم فارغ.
+  const noIdSub = { featurePaid: false, active: true, paid: false, slots: 0, until: null as string | null, planName: null as string | null, exemptActive: false, exemptUntil: null as string | null };
+  type IdProfile = { id: bigint; name: string | null; type: string; is_default: number; created_at: Date | null };
+  let idSub = noIdSub;
+  let idProfiles: IdProfile[] = [];
+  if (keys.has('wallets:view') && Number.isSafeInteger(uid) && uid > 0) {
+    try {
+      [idSub, idProfiles] = await Promise.all([
+        getMemberIdentitySub(uid),
+        prisma.profiles.findMany({ where: { user_id: BigInt(uid) }, orderBy: { id: 'asc' }, take: 30, select: { id: true, name: true, type: true, is_default: true, created_at: true } }),
+      ]);
+    } catch { idSub = noIdSub; idProfiles = []; }
+  }
   const [u, adsCount, balance, txns, modLog, rawAdminLog, strikes, dupRow, linkedMembers, dependencies, financialTotals] = await Promise.all([
     prisma.users.findUnique({ where: { id: BigInt(uid) } }).catch(() => null),
     keys.has('ads:view') ? prisma.ads.count({ where: { user_id: BigInt(uid) } }).catch(() => 0) : null,
@@ -135,6 +150,7 @@ export default async function AdminUserDetail({ params, searchParams }: { params
       {created === '1' && <Banner ok>تم إنشاء العضو. يمكنه الدخول بجواله وكلمة المرور التي حددتها.</Banner>}
       {depositok === '1' && <Banner ok>تم تحديث تأمين رصيد البيع المباشر للعضو.</Banner>}
       {bal === '1' && <Banner ok>تم تحديث رصيد العضو.</Banner>}
+      {idgrace === '1' && <Banner ok>مُنحت المهلة: يستطيع العضو النشر بهوياته الإضافية حتى التاريخ المبيّن في قسم الهويات.</Banner>}
       {linked === 'unlinked' && <Banner ok>تم فك الحساب من الدخول الموحّد فقط. بقيت الإعلانات والمحفظة والسجل كما هي.</Banner>}
       {error && <Banner>{decodeURIComponent(error)}</Banner>}
 
@@ -297,6 +313,46 @@ export default async function AdminUserDetail({ params, searchParams }: { params
         <p className="text-xs font-bold text-amber-800">يُنشئ كلمة مرور جديدة للعضو ويرسلها إلى جواله عبر رسالة نصية (يتطلّب ضبط بوابة الرسائل).</p>
         <ConfirmSubmit msg="إنشاء كلمة مرور جديدة وإرسالها لجوال العضو؟ تحلّ محل كلمته الحالية." className="inline-flex h-10 items-center gap-2 rounded-lg bg-amber-600 px-4 text-sm font-extrabold text-white hover:bg-amber-700"><KeyRound className="h-4 w-4" /> إرسال كلمة المرور</ConfirmSubmit>
       </form></AccessBoundary>
+
+      {/* هويات العضو واشتراكها — عرض، ومهلة من الإدارة لهذا العضو وحده */}
+      {(keys.has('wallets:view')) && <div id="identities" className="scroll-mt-24 space-y-3 rounded-2xl border-2 border-primary/15 bg-card p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2 text-sm font-extrabold text-primary"><User className="h-4 w-4" /> هويات العضو</div>
+          <span className={`rounded-full px-2.5 py-1 text-xs font-extrabold ${idSub.active ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-700'}`}>
+            {!idSub.featurePaid ? 'الباقة غير مفعّلة — النشر بكل الهويات مجاني'
+              : idSub.paid ? `اشتراك سارٍ حتى ${fmtDay(idSub.until)}${idSub.planName ? ` (${idSub.planName})` : ''}`
+              : idSub.exemptActive ? `مهلة الإعفاء العامة حتى ${fmtDay(idSub.exemptUntil)}`
+              : 'لا اشتراك ولا مهلة — النشر بالهويات الإضافية متوقف'}
+          </span>
+        </div>
+        <ul className="divide-y rounded-lg border text-sm">
+          {idProfiles.length === 0 && <li className="p-2 text-xs text-muted-foreground">لا هويات مسجلة لهذا العضو.</li>}
+          {idProfiles.map((pr) => {
+            const extra = pr.type === 'personal' && pr.is_default !== 1;
+            return (
+              <li key={String(pr.id)} className="flex flex-wrap items-center justify-between gap-2 p-2">
+                <span className="font-bold">{pr.name || '—'}</span>
+                <span className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                  <span className="rounded bg-muted px-1.5 py-0.5 font-bold">{pr.type === 'store' ? 'متجر' : pr.is_default === 1 ? 'الحساب الرئيسي' : 'هوية إضافية'}</span>
+                  {pr.created_at && <span className="text-muted-foreground">أُنشئت {pr.created_at.toISOString().slice(0, 10)}</span>}
+                  <span className={`rounded px-1.5 py-0.5 font-bold ${!extra || idSub.active ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'}`}>{!extra ? 'النشر بها لا يحتاج باقة الهويات' : idSub.active ? 'تنشر' : 'النشر بها متوقف'}</span>
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+        {keys.has('wallets:edit') && idSub.featurePaid && (
+          <form action={grantIdentityGraceAction} className="flex flex-wrap items-end gap-2 rounded-lg border border-amber-300 bg-amber-50/50 p-3">
+            <input type="hidden" name="userId" value={uid} />
+            <label className="block space-y-1">
+              <span className="text-xs font-bold">منح مهلة لهذا العضو (أيام)</span>
+              <input name="days" type="number" min={1} max={3650} defaultValue={30} className="h-10 w-32 rounded-lg border border-primary/30 bg-white px-3 text-sm" />
+            </label>
+            <ConfirmSubmit msg="منح هذا العضو مهلة للنشر بهوياته الإضافية بلا خصم من رصيده؟" className="inline-flex h-10 items-center rounded-lg bg-primary px-4 text-sm font-extrabold text-white">منح المهلة</ConfirmSubmit>
+            <span className="basis-full text-[11px] text-muted-foreground">تُضاف الأيام إلى اشتراكه الساري إن وُجد، وإلا تبدأ من اليوم. لا تُخصم من رصيده، ولا تغيّر أسعار الباقات ولا مهلة بقية الأعضاء. تُسجَّل في سجل الإدارة.</span>
+          </form>
+        )}
+      </div>}
 
       {/* المحفظة / الرصيد */}
       {(keys.has('wallets:view')) && <div id="wallet" className="space-y-3 rounded-2xl border-2 border-primary/15 bg-card p-4">

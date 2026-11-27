@@ -1707,6 +1707,20 @@ export async function adjustUserBalanceAction(formData: FormData) {
   redirect(`/admin/users/${uid}?bal=1`);
 }
 
+/** مهلة من الإدارة لهويات عضو بعينه (بلا خصم من رصيده). صلاحيتها كصلاحية إضافة الرصيد لأنها منحة مالية. */
+export async function grantIdentityGraceAction(formData: FormData) {
+  const admin = await requireAccess('wallets', 'edit');
+  const uid = toInt(BigInt(String(formData.get('userId'))));
+  const { grantIdentityGrace, clampGraceDays } = await import('@/lib/identity-plans');
+  const days = clampGraceDays(parseInt(String(formData.get('days') || '0'), 10));
+  if (!uid || days <= 0) redirect(`/admin/users/${uid}?error=${encodeURIComponent('أدخل عدد أيام صحيحاً للمهلة')}#identities`);
+  const r = await grantIdentityGrace(uid, days);
+  if (!r.ok) redirect(`/admin/users/${uid}?error=${encodeURIComponent('تعذّر منح المهلة')}#identities`);
+  await logAdmin(admin.uid, 'مهلة هويات', `العضو #${uid}`, `${days} يوماً — حتى ${r.until?.toISOString().slice(0, 10)}`);
+  revalidatePath(`/admin/users/${uid}`);
+  redirect(`/admin/users/${uid}?idgrace=1#identities`);
+}
+
 export async function updateUserAction(formData: FormData) {
   await requireAccess('users', 'edit');
   const id = BigInt(String(formData.get('userId')));

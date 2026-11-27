@@ -101,7 +101,12 @@ const nextConfig = {
     optimizePackageImports: ['lucide-react'],
     // Server Actions cap the request body at 1MB by default — too small for photo/
     // video/audio uploads (ads, classified, promo banners). Raise it accordingly.
-    serverActions: { bodySizeLimit: '30mb' },
+    // الحد 60: فيديو الإعلان وحده حتى 25 ميجا، ومعه الصور والصوت في نفس الطلب، فحدّ 30 كان يرفض
+    // الإعلان كاملاً عند اجتماعها.
+    serverActions: { bodySizeLimit: '60mb' },
+    // وجود الـmiddleware يجعل Next يحتفظ بأول 10 ميجا فقط من أي طلب ويقطع الباقي افتراضياً، فيفشل
+    // تحليل النموذج («Unexpected end of form») ولا يُحفظ الإعلان إن تجاوزت صوره وفيديوه 10 ميجا.
+    proxyClientMaxBodySize: '60mb',
   },
 };
 export default nextConfig;

@@ -25,7 +25,12 @@ ENV NEXT_TELEMETRY_DISABLED=1
 # `next build` (تجميع بيانات الصفحات)، ولا يتّصل فعلياً (الصفحات ديناميكية وقت التشغيل).
 # التشغيل الإنتاجي يستخدم DATABASE_URL الحقيقية من docker-compose/.env في مرحلة runner.
 ENV DATABASE_URL="mysql://build:build@127.0.0.1:3306/trbhh_build_placeholder"
-RUN pnpm build
+# مفتاح ثابت لمعرّفات Server Actions (اختياري، سرّ بناء لا يبقى في طبقات الصورة): بدونه يولّد Next
+# مفتاحاً جديداً في كل بناء فتتغير معرّفات كل النماذج، فمن فتح صفحة قبل النشر وأرسل نموذجها بعده
+# (إضافة إعلان مثلاً) يُرفض طلبه ويضيع ما كتبه. بالمفتاح الثابت تبقى المعرّفات كما هي بين النشرات.
+RUN --mount=type=secret,id=actions_key,required=false \
+    if [ -s /run/secrets/actions_key ]; then export NEXT_SERVER_ACTIONS_ENCRYPTION_KEY="$(cat /run/secrets/actions_key)"; fi; \
+    pnpm build
 
 # ---- runner ----
 FROM node:22-bookworm-slim AS runner

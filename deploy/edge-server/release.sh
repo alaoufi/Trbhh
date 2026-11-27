@@ -20,6 +20,11 @@ wait_live() {
   return 1
 }
 
+# مفتاح معرّفات النماذج: يُنشأ مرة واحدة ويبقى، فلا تتغير المعرّفات بين النشرات (لا يُطبع).
+if [[ ! -s /etc/trbhh/actions.key ]]; then
+  ( umask 077; openssl rand -base64 32 | tr -d '\n' > /etc/trbhh/actions.key )
+  echo "release: created /etc/trbhh/actions.key"
+fi
 echo "release: building $commit (live: ${prev:-none})"
 # سجل البناء الطويل يُحفظ في ملف ولا يُطبع إلا آخره عند الفشل.
 BUILD_LOG=/srv/trbhh/tmp/build.log

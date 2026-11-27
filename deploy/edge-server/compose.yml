@@ -58,6 +58,8 @@ services:
       dockerfile: Dockerfile
       args:
         TRBHH_RELEASE_COMMIT: ${TRBHH_RELEASE_COMMIT:-development}
+      # مفتاح ثابت لمعرّفات النماذج بين النشرات (ينشئه release.sh مرة واحدة).
+      secrets: [actions_key]
     # صورة لكل حفظة: النشر يبني الجديدة والقديمة تخدم، والتراجع يعيد تشغيل السابقة بلا بناء.
     image: trbhh-app:${TRBHH_RELEASE_COMMIT:-development}
     container_name: trbhh-app
@@ -87,3 +89,7 @@ networks:
   trbhh:
     name: trbhh
     driver: bridge
+
+secrets:
+  actions_key:
+    file: /etc/trbhh/actions.key

@@ -533,7 +533,7 @@ export async function createAdAction(formData: FormData) {
   // نجاح فوري بلا رسوم إضافية معلّقة: رسالة «تم نشر إعلانك» + تحويل للصفحة الرئيسية حيث يظهر.
   if (extraFlags.length === 0) redirect(`/?published=${toInt(ad.id)}`);
   // شراء «عاجل/مميز» أو نقص رصيدهما: ابقَ على صفحة الإعلان لإتمام/معالجة ذلك قربه.
-  redirect(`/ads/${toInt(ad.id)}?${extraFlags.join('&')}`);
+  redirect(`/ads/${toInt(ad.id)}?published=1&${extraFlags.join('&')}`);
 }
 
 export async function updateAdAction(formData: FormData) {

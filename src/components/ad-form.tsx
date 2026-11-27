@@ -2,6 +2,8 @@
 import { useMemo, useState, useRef } from 'react';
 import Link from 'next/link';
 import { useFormStatus } from 'react-dom';
+import { unstable_rethrow } from 'next/navigation';
+import { adFormIssuesFromForm } from '@/lib/ad-form-check';
 import { Tag, MapPin, Image as ImageIcon, Video, Mic, Phone, ShieldCheck, Eye, X, ArrowLeftRight, Timer, Star, User, Store } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { SubmitOverlay } from '@/components/submit-overlay';
@@ -175,6 +177,29 @@ export function AdForm({
     setPreview(null);
   }
 
+  // فحص النموذج عند الضغط على النشر: كل النواقص تُعرض في قائمة واحدة ظاهرة، وأي فشل في الإرسال
+  // يظهر برسالة مع بقاء ما كتبه العضو في الصفحة (لا صمت ولا ضياع).
+  const [issues, setIssues] = useState<string[]>([]);
+  const [sendErr, setSendErr] = useState('');
+  const noticeRef = useRef<HTMLDivElement>(null);
+  const showNotice = () => requestAnimationFrame(() => noticeRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' }));
+  function onSubmit(e: React.FormEvent<HTMLFormElement>) {
+    const list = formRef.current ? adFormIssuesFromForm(formRef.current) : [];
+    setSendErr('');
+    setIssues(list);
+    if (list.length) { e.preventDefault(); closePreview(); showNotice(); }
+  }
+  async function send(fd: FormData) {
+    try {
+      await action(fd);
+    } catch (e) {
+      unstable_rethrow(e); // التحويل بعد النجاح يمر من هنا كما هو
+      closePreview();
+      setSendErr('لم يُنشر إعلانك: تعذّر إرساله للخادم. ما كتبته باقٍ في الصفحة — تحقق من اتصالك ثم اضغط النشر مرة أخرى. إن تكرر، قلّل الصور أو احذف الفيديو، أو حدّث الصفحة.');
+      showNotice();
+    }
+  }
+
   const [vidName, setVidName] = useState('');
   const [vidErr, setVidErr] = useState('');
   function onVideo(e: React.ChangeEvent<HTMLInputElement>) {
@@ -188,7 +213,7 @@ export function AdForm({
   const lbl = 'mb-1 block text-sm font-bold text-foreground';
 
   return (
-    <form action={action} ref={formRef} className="max-w-2xl space-y-4">
+    <form action={send} onSubmit={onSubmit} noValidate ref={formRef} className="max-w-2xl space-y-4">
       <SubmitOverlay label="جارٍ رفع الإعلان…" />
       {initial?.id && <input type="hidden" name="adId" value={initial.id} />}
       {dest && <input type="hidden" name="dest" value={dest} />}
@@ -587,6 +612,15 @@ export function AdForm({
           )}
         </div>
       )}
+      <div ref={noticeRef} aria-live="assertive">
+        {issues.length > 0 && (
+          <div role="alert" className="rounded-xl border-2 border-red-400 bg-red-50 p-3 text-sm text-red-800">
+            <b className="block">لم يُنشر إعلانك بعد — أكمل التالي ثم اضغط النشر:</b>
+            <ul className="mt-1.5 list-disc space-y-1 pr-5 font-bold">{issues.map((t) => <li key={t}>{t}</li>)}</ul>
+          </div>
+        )}
+        {sendErr && <div role="alert" className="rounded-xl border-2 border-red-400 bg-red-50 p-3 text-sm font-bold text-red-800">{sendErr}</div>}
+      </div>
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" onClick={openPreview} className="inline-flex h-11 items-center gap-1.5 rounded-lg border-2 border-primary/40 bg-white px-4 text-sm font-extrabold text-primary shadow-sm transition hover:bg-primary/5">
           <Eye className="h-4 w-4" /> معاينة الإعلان

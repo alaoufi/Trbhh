@@ -28,3 +28,20 @@ describe('ad form check', () => {
     expect(out[0]).toContain('55');
   });
 });
+
+import { vi } from 'vitest';
+vi.mock('server-only', () => ({}));
+vi.mock('@/lib/prisma', () => ({ prisma: {} }));
+vi.mock('@/lib/secret-settings', () => ({ SECRET_SETTING_KEYS: new Set(), isSealed: () => false, openSetting: (_k: string, v: string) => v, sealSetting: (_k: string, v: string) => v }));
+import { clampAdMaxImages } from '@/lib/settings';
+
+describe('ad image limit', () => {
+  it('keeps the limit between 1 and 10 and defaults to 4', () => {
+    expect(clampAdMaxImages(4)).toBe(4);
+    expect(clampAdMaxImages(0)).toBe(1);
+    expect(clampAdMaxImages(-3)).toBe(1);
+    expect(clampAdMaxImages(99)).toBe(10);
+    expect(clampAdMaxImages(6.9)).toBe(6);
+    expect(clampAdMaxImages(NaN)).toBe(4);
+  });
+});

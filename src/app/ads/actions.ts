@@ -1,4 +1,5 @@
 'use server';
+import { getAdMaxImages } from '@/lib/settings';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { createHash } from 'crypto';
@@ -323,7 +324,8 @@ export async function createAdAction(formData: FormData) {
   if (profileId && !publishingAsDefault) await backfillProfileContact(profileId, phone, whatsapp).catch(() => {});
   if (areaRaw) await setUserArea(session.uid, Number(areaRaw)).catch(() => {});
 
-  const images = await readImages(formData);
+  // حد عدد الصور من الإعدادات: ما زاد عنه يُتجاهل (والنموذج يمنع اختياره أصلاً).
+  const images = (await readImages(formData)).slice(0, await getAdMaxImages());
 
   // فحص أسماء ملفات الصور/الفيديو لكشف المحتوى غير الأخلاقي المصرّح باسمه
   const mediaName = String((formData.get('video') as File | null)?.name || '');
@@ -626,7 +628,9 @@ export async function updateAdAction(formData: FormData) {
     }
   }
 
-  const images = await readImages(formData);
+  // في التعديل: الحد يشمل الصور الموجودة، فيُقبل من الجديدة ما يكمل الحد فقط.
+  const existingImages = await prisma.photos.count({ where: { other_id: adId } }).catch(() => 0);
+  const images = (await readImages(formData)).slice(0, Math.max(0, (await getAdMaxImages()) - existingImages));
   if (imageModerationEnabled() && images.length) {
     const v = await scanImages(images.map((i) => i.buf));
     if (v.explicit) {

@@ -878,3 +878,12 @@ export async function getAuditUxSettings() {
 
 /** رمز إثبات ملكية النطاق لدى المركز السعودي للأعمال — يظهر وسماً في <head> كل الصفحات. */
 export const SETTING_DOMAIN_VERIFICATION = 'domain_verification_code';
+
+/** أقصى عدد صور للإعلان الواحد (من الإدارة ← الإعدادات). الافتراضي 4، والمدى 1 إلى 10. */
+export const SETTING_AD_MAX_IMAGES = 'ad_max_images';
+export function clampAdMaxImages(n: number): number {
+  return Number.isFinite(n) ? Math.min(10, Math.max(1, Math.trunc(n))) : 4;
+}
+export async function getAdMaxImages(): Promise<number> {
+  return clampAdMaxImages(await getSettingNum(SETTING_AD_MAX_IMAGES, 4));
+}

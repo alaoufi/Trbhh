@@ -71,9 +71,11 @@ function InfoItem({ icon: Icon, children }: { icon: React.ElementType; children:
 }
 
 export function AdForm({
-  action, countries, cities, areas = [], initial, submitLabel, error, dupLeft, dupId, needPrice, needBal, dest, limitMax, gapHours, gapWait, blockCat, banned, allowSchedule, scheduleMaxDays = 30, allowOldPrice, allowStock, urgentOffer, featuredOffer, identity, categoryConfig,
+  action, maxImages = 4, countries, cities, areas = [], initial, submitLabel, error, dupLeft, dupId, needPrice, needBal, dest, limitMax, gapHours, gapWait, blockCat, banned, allowSchedule, scheduleMaxDays = 30, allowOldPrice, allowStock, urgentOffer, featuredOffer, identity, categoryConfig,
 }: {
   action: (fd: FormData) => void | Promise<void>;
+  /** كم صورة يمكن إضافتها الآن (حد الإعدادات ناقص الصور الموجودة عند التعديل). */
+  maxImages?: number;
   categoryConfig?: CategoryFormConfig;
   countries: Country[]; cities: City[]; areas?: Area[];
   initial?: Initial; submitLabel: string; error?: string; dupLeft?: string; dupId?: string;
@@ -487,13 +489,13 @@ export function AdForm({
         )}
       </Section>
 
-      <Section icon={ImageIcon} title="الصور" hint={initial?.id ? 'أضِف المزيد من الصور (تُضغط تلقائياً للرفع السريع).' : 'حتى 10 صور — تُضغط تلقائياً للرفع السريع.'}>
-        <ImageUploader
+      <Section icon={ImageIcon} title="الصور" hint={maxImages <= 0 ? 'وصل الإعلان الحد الأقصى من الصور. احذف صورة من صوره الحالية لإضافة غيرها.' : initial?.id ? `يمكنك إضافة ${maxImages} ${maxImages === 1 ? 'صورة' : 'صور'} أخرى (تُضغط تلقائياً للرفع السريع).` : `حتى ${maxImages} صور — تُضغط تلقائياً للرفع السريع.`}>
+        {maxImages > 0 && <ImageUploader
           name="images"
-          maxImages={10}
+          maxImages={maxImages}
           onBusyChange={setImgBusy}
           onImagesChange={(files) => { setImgReady(files.length); setImgFiles(files); }}
-        />
+        />}
         {imgBusy && <p className="text-xs font-bold text-primary">⏳ جارٍ تجهيز الصور…</p>}
         {!imgBusy && imgReady > 0 && <p className="text-xs font-bold text-green-600">✓ {imgReady} صورة جاهزة</p>}
       </Section>

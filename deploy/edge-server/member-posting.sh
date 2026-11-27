@@ -10,12 +10,16 @@ name="${1:-}"
 [[ -n "$name" ]] || { echo "الاستعمال: $0 \"اسم العضو\"" >&2; exit 2; }
 [[ "$name" != *"'"* && "$name" != *"\\"* && ${#name} -le 60 ]] || { echo "اسم غير صالح" >&2; exit 2; }
 my() { docker exec -i -e MYSQL_PWD="$MYSQL_ROOT_PASSWORD" trbhh-db mysql -uroot --default-character-set=utf8mb4 -N -B "$MYSQL_DATABASE" -e "$1" 2>&1; }
-ids="$(my "SELECT id FROM users WHERE name LIKE '%$name%' UNION SELECT user_id FROM profiles WHERE name LIKE '%$name%' LIMIT 5" | tr '\n' ',' | sed 's/,$//')"
+ids="$(my "SELECT id FROM users WHERE name LIKE '%$name%' UNION SELECT user_id FROM profiles WHERE name LIKE '%$name%' UNION SELECT user_id FROM stores WHERE store_name LIKE '%$name%' LIMIT 5" | tr '\n' ',' | sed 's/,$//')"
 [[ "$ids" =~ ^[0-9,]+$ ]] || { echo "NOT_FOUND: لا عضو ولا هوية بهذا الاسم"; exit 1; }
 echo "== الحسابات: id | الاسم | حظر | حظر حتى | سبب الحظر"
 my "SELECT id, LEFT(COALESCE(name,''),30), ban, COALESCE(ban_until,''), LEFT(COALESCE(ban_reason,''),40) FROM users WHERE id IN ($ids)"
 echo "== هوياته: id | النوع | الاسم"
 my "SELECT id, type, LEFT(COALESCE(name,''),30) FROM profiles WHERE user_id IN ($ids) LIMIT 8"
+echo "== متاجره: id | الاسم | الحالة | الاشتراك حتى | عدد منتجاته"
+my "SELECT s.id, LEFT(COALESCE(s.store_name,''),30), s.status, COALESCE(s.sub_until,''), (SELECT COUNT(*) FROM store_products p WHERE p.store_id = s.id) FROM stores s WHERE s.user_id IN ($ids)"
+echo "== آخر 6 منتجات أُضيفت لمتاجره: رقم الإعلان | وقت الإضافة | حالة الإعلان"
+my "SELECT p.ad_id, p.created_at, COALESCE((SELECT CONCAT(a.status,'/',a.state) FROM ads a WHERE a.id = p.ad_id),'محذوف') FROM store_products p JOIN stores s ON s.id = p.store_id WHERE s.user_id IN ($ids) ORDER BY p.created_at DESC LIMIT 6"
 echo "== آخر 8 إعلانات: id | وقت الإنشاء UTC | status | state | مؤرشف | موقوف | مجدول | العنوان"
 my "SELECT id, created_at, status, state, IF(COALESCE(data_archive,'')='',0,1), paused_by_owner, COALESCE(publish_at,''), LEFT(title,40) FROM ads WHERE user_id IN ($ids) ORDER BY id DESC LIMIT 8"
 echo "== إعلاناته في آخر 7 أيام: اليوم | العدد"

@@ -50,3 +50,21 @@ describe('isKeywordStuffing — كشف حشو الكلمات', () => {
     expect(isKeywordStuffing('رافعة شوكية رافعة شوكية', 'رافعة شوكية رافعة شوكية')).toBe(true);
   });
 });
+
+import { keywordStuffingDetail, stuffingMessage } from '@/domain/text';
+describe('keywordStuffingDetail — يسمّي المكرر وعدده', () => {
+  it('كلمة مهيمنة', () => {
+    const d = keywordStuffingDetail('تأجير تأجير تأجير', 'تأجير تأجير تأجير رافعات معدات');
+    expect(d).toEqual({ kind: 'word', text: 'تاجير', count: 6 });
+    expect(stuffingMessage(d!)).toContain('6');
+  });
+  it('عبارة مكررة', () => {
+    const d = keywordStuffingDetail('رافعة شوكية رافعة شوكية', 'رافعة شوكية رافعة شوكية');
+    expect(d?.kind).toBe('phrase');
+    expect(d?.count).toBe(4);
+    expect(stuffingMessage(d!)).toContain('3 مرات على الأكثر');
+  });
+  it('نص طبيعي → لا شيء', () => {
+    expect(keywordStuffingDetail('سيارة تويوتا كامري', 'موديل حديث للبيع بحالة ممتازة نظيفة جداً وفحص كامل')).toBeNull();
+  });
+});

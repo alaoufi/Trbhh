@@ -2,6 +2,8 @@
  * فحص نموذج الإعلان في المتصفح قبل الإرسال: يجمع كل النواقص في قائمة واحدة تُعرض للعضو،
  * بدل فحص المتصفح الصامت (فقاعته تظهر تحت نافذة المعاينة فلا يراها أحد).
  */
+import { keywordStuffingDetail, stuffingMessage } from '@/domain/text';
+
 export const AD_UPLOAD_MAX_BYTES = 55 * 1024 * 1024; // أقل قليلاً من حد الخادم (60 ميجا) لهامش ترويسات النموذج
 
 const LABELS: Record<string, string> = {
@@ -24,6 +26,9 @@ export type AdFormCheckInput = {
   whatsapp: string;
   uploadBytes: number;
   maxBytes?: number;
+  /** نص العنوان والوصف لفحص التكرار قبل الإرسال (نفس قاعدة الخادم). */
+  title?: string;
+  detail?: string;
 };
 
 const mb = (bytes: number) => Math.ceil(bytes / (1024 * 1024));
@@ -36,6 +41,8 @@ export function adFormIssues(input: AdFormCheckInput): string[] {
     if (!seen.has(text)) { seen.add(text); out.push(text); }
   }
   if (input.hasContactFields && !input.phone.trim() && !input.whatsapp.trim()) out.push('رقم للتواصل: اكتب رقم الجوال أو الواتساب');
+  const stuffing = keywordStuffingDetail(input.title || '', input.detail || '');
+  if (stuffing) out.push(stuffingMessage(stuffing));
   const max = input.maxBytes ?? AD_UPLOAD_MAX_BYTES;
   if (input.uploadBytes > max) out.push(`حجم الصور والفيديو والصوت معاً ${mb(input.uploadBytes)} ميجا، والحد ${mb(max)} ميجا — احذف بعض الصور أو اختر فيديو أقصر`);
   return out;
@@ -65,5 +72,6 @@ export function adFormIssuesFromForm(form: HTMLFormElement, maxBytes?: number): 
     invalid,
     hasContactFields: !!form.querySelector('[name="phone"]') || !!form.querySelector('[name="whatsapp"]'),
     phone: val('phone'), whatsapp: val('whatsapp'), uploadBytes, maxBytes,
+    title: val('title'), detail: val('detail'),
   });
 }

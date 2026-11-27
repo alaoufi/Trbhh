@@ -1,5 +1,5 @@
 'use client';
-import { useMemo, useState, useRef } from 'react';
+import { useMemo, useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import { useFormStatus } from 'react-dom';
 import { unstable_rethrow } from 'next/navigation';
@@ -188,6 +188,8 @@ export function AdForm({
   const [sendErr, setSendErr] = useState('');
   const noticeRef = useRef<HTMLDivElement>(null);
   const showNotice = () => requestAnimationFrame(() => noticeRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' }));
+  // عند رجوع الصفحة برفض من الخادم: أظهر السبب للعضو حيث هو.
+  useEffect(() => { if (error) showNotice(); }, [error]);
   // أثر لكل محاولة لم تصل الخادم (منعها الفحص أو فشل الإرسال) — للتشخيص من لوحة الخادم.
   const formBytes = () => {
     let n = 0;
@@ -273,7 +275,7 @@ export function AdForm({
         </div>
       )}
       {error === 'repeat' && (
-        <div className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800">
+        <div role="alert" className="rounded-xl border-2 border-red-500 bg-red-100 p-4 text-base font-bold text-red-900">
           <b>{rejection?.title}:</b> {rejection?.reason} {rejection?.nextStep}
         </div>
       )}
@@ -630,6 +632,14 @@ export function AdForm({
           <div role="alert" className="rounded-xl border-2 border-red-400 bg-red-50 p-3 text-sm text-red-800">
             <b className="block">لم يُنشر إعلانك بعد — أكمل التالي ثم اضغط النشر:</b>
             <ul className="mt-1.5 list-disc space-y-1 pr-5 font-bold">{issues.map((t) => <li key={t}>{t}</li>)}</ul>
+          </div>
+        )}
+        {/* رفض الخادم: التحويل يعيد نفس الصفحة والشاشة تبقى عند زر النشر، فرسالة أعلى الصفحة لا تُرى.
+            نكررها هنا عند الزر ونمرّر الشاشة إليها. */}
+        {rejection && issues.length === 0 && !sendErr && (
+          <div role="alert" className="rounded-xl border-2 border-red-500 bg-red-100 p-3 text-sm font-bold text-red-900">
+            <b className="block text-base">{rejection.title}</b>
+            {rejection.reason} {rejection.nextStep}
           </div>
         )}
         {sendErr && <div role="alert" className="rounded-xl border-2 border-red-400 bg-red-50 p-3 text-sm font-bold text-red-800">{sendErr}</div>}

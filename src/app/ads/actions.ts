@@ -1,10 +1,11 @@
 'use server';
+import { attemptOutcome, logAdAttempt, redirectTarget } from '@/lib/ad-attempts';
 import { getAdMaxImages } from '@/lib/settings';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { createHash } from 'crypto';
 import { prisma } from '@/lib/prisma';
-import { requireUser } from '@/lib/auth';
+import { requireUser, getSession } from '@/lib/auth';
 import { saveUpload } from '@/lib/storage';
 import { watermarkImage, type WatermarkOptions } from '@/lib/watermark';
 import { logClientError } from '@/lib/error-log';
@@ -191,7 +192,32 @@ export async function crossUserDuplicateOf(userId: number, title: string, detail
   return null;
 }
 
+/** حجم ما أُرسل من ملفات (للتشخيص فقط). */
+function uploadedBytes(formData: FormData): number {
+  let n = 0;
+  for (const v of formData.values()) if (v instanceof File) n += v.size;
+  return n;
+}
+
+/** نشر إعلان — مع تسجيل نتيجة كل محاولة تصل الخادم (نُشر / رُفض وسببه / خطأ). */
 export async function createAdAction(formData: FormData) {
+  try {
+    await createAdInner(formData);
+  } catch (e) {
+    const s = await getSession().catch(() => null);
+    if (s) await logAdAttempt({ userId: s.uid, stage: 'server', outcome: attemptOutcome(redirectTarget(e), e), dest: String(formData.get('dest') || ''), bytes: uploadedBytes(formData) });
+    throw e;
+  }
+}
+
+/** يبلّغ المتصفح عن محاولة لم تصل للخادم: منعها فحص النموذج، أو فشل إرسالها. */
+export async function reportAdAttemptAction(stage: 'client-block' | 'client-send-failed', detail: string, bytes: number): Promise<void> {
+  const s = await getSession().catch(() => null);
+  if (!s || (stage !== 'client-block' && stage !== 'client-send-failed')) return;
+  await logAdAttempt({ userId: s.uid, stage, outcome: String(detail || '').slice(0, 300), bytes: Number(bytes) || 0 });
+}
+
+async function createAdInner(formData: FormData) {
   const session = await requireUser();
   const user = await prisma.users.findUnique({ where: { id: BigInt(session.uid) } });
   if (await isUserBanned(session.uid)) redirect('/ads/new?error=banned');
@@ -307,7 +333,7 @@ export async function createAdAction(formData: FormData) {
   if (active.type === 'personal' && !active.isDefault) {
     const { getMemberIdentitySub } = await import('@/lib/identity-plans');
     const sub = await getMemberIdentitySub(session.uid);
-    if (!sub.active) redirect('/account/profiles?idexpired=1#packages');
+    if (!sub.active) redirect('/account/profiles?idexpired=1#idexpired'); // المرساة على الرسالة نفسها لا على الباقات تحتها
   }
 
   // احفظ وسيلة التواصل والموقع في ملف العضو تلقائياً حتى تظهر في إعلاناته وملفه —

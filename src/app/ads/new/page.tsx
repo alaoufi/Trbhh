@@ -29,6 +29,11 @@ export default async function NewAdPage({ searchParams }: { searchParams: Promis
   // الوجهة: المعامل الصريح يفصل (store/personal)، وإلا تُشتقّ من مجال الهوية الفعّالة —
   // فما تراه في المبدّل هو ما تنشر فيه فعلاً. استقلالية تامّة: هوية تربح ⇐ تربح، هوية متجر ⇐ متجرها.
   const publishingAsStore = dest === 'store' || (dest !== 'personal' && active?.type === 'store');
+  // هوية إضافية بلا اشتراك سارٍ: الخادم يرفض النشر بها. نُظهر ذلك قبل أن يملأ العضو النموذج لا بعده.
+  const identityBlocked = !publishingAsStore && active?.type === 'personal' && !active.isDefault
+    ? !(await import('@/lib/identity-plans').then((m) => m.getMemberIdentitySub(session.uid)).then((s) => s.active).catch(() => true))
+    : false;
+  const identityBlockText = identityBlocked ? `الهوية «${active?.name || ''}» هوية إضافية تحتاج اشتراكاً سارياً في باقة الهويات. اشترك من «حسابي ← الهويات» (تُخصم من رصيدك)، أو بدّل للحساب الرئيسي من الشريط أعلى الصفحة، فالنشر به مجاني.` : '';
   const quota = !publishingAsStore
     ? await import('@/lib/packages').then(async (m) => m.adQuota((await m.getUserPackage(session.uid)).adsPerDay, await m.countAdsToday(session.uid))).catch(() => null)
     : null;
@@ -140,7 +145,18 @@ export default async function NewAdPage({ searchParams }: { searchParams: Promis
         </div>
       )}
 
+      {identityBlocked && (
+        <div role="alert" className="rounded-xl border-2 border-red-400 bg-red-50 p-3 text-sm font-bold text-red-800">
+          <b className="block text-base">لا يمكن النشر بهذه الهوية الآن</b>
+          {identityBlockText}
+          <span className="mt-2 flex flex-wrap gap-2">
+            <Link href="/account/profiles#packages" className="rounded-lg bg-primary px-3 py-2 text-xs font-extrabold text-white">الاشتراك في باقة الهويات</Link>
+            <Link href="/account/wallet#topup" className="rounded-lg border-2 border-primary/40 bg-white px-3 py-2 text-xs font-extrabold text-primary">اشحن رصيدك</Link>
+          </span>
+        </div>
+      )}
       <AdForm
+        blockReason={identityBlockText}
         maxImages={await getAdMaxImages()}
         categoryConfig={await getCategoryFormConfig()}
         allowSchedule={allowSchedule}

@@ -606,6 +606,18 @@ const STATEMENTS: string[] = [
     INDEX ad_publish_log_user (user_id),
     INDEX ad_publish_log_created (created_at)
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
+  /* سجل محاولات نشر الإعلان ونتيجتها (للتشخيص): المرحلة والنتيجة فقط، بلا نص الإعلان. */
+  `CREATE TABLE IF NOT EXISTS ad_attempts (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    user_id BIGINT UNSIGNED NOT NULL,
+    stage VARCHAR(20) NOT NULL,
+    outcome VARCHAR(300) NOT NULL,
+    dest VARCHAR(10) NOT NULL DEFAULT '',
+    bytes INT UNSIGNED NOT NULL DEFAULT 0,
+    created_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX ad_attempts_user (user_id),
+    INDEX ad_attempts_created (created_at)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
 
   /* ---- roles & permissions ---- */
   `CREATE TABLE IF NOT EXISTS admin_perms (

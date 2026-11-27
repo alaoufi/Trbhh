@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useFormStatus } from 'react-dom';
 import { unstable_rethrow } from 'next/navigation';
 import { adFormIssuesFromForm } from '@/lib/ad-form-check';
+import { reportAdAttemptAction } from '@/app/ads/actions';
 import { Tag, MapPin, Image as ImageIcon, Video, Mic, Phone, ShieldCheck, Eye, X, ArrowLeftRight, Timer, Star, User, Store } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { SubmitOverlay } from '@/components/submit-overlay';
@@ -71,11 +72,13 @@ function InfoItem({ icon: Icon, children }: { icon: React.ElementType; children:
 }
 
 export function AdForm({
-  action, maxImages = 4, countries, cities, areas = [], initial, submitLabel, error, dupLeft, dupId, needPrice, needBal, dest, limitMax, gapHours, gapWait, blockCat, banned, allowSchedule, scheduleMaxDays = 30, allowOldPrice, allowStock, urgentOffer, featuredOffer, identity, categoryConfig,
+  action, maxImages = 4, blockReason = '', countries, cities, areas = [], initial, submitLabel, error, dupLeft, dupId, needPrice, needBal, dest, limitMax, gapHours, gapWait, blockCat, banned, allowSchedule, scheduleMaxDays = 30, allowOldPrice, allowStock, urgentOffer, featuredOffer, identity, categoryConfig,
 }: {
   action: (fd: FormData) => void | Promise<void>;
   /** كم صورة يمكن إضافتها الآن (حد الإعدادات ناقص الصور الموجودة عند التعديل). */
   maxImages?: number;
+  /** سبب يمنع النشر من أصله (مثل هوية بلا اشتراك): يُعرض عند الضغط على النشر بدل إرسال طلب سيُرفض. */
+  blockReason?: string;
   categoryConfig?: CategoryFormConfig;
   countries: Country[]; cities: City[]; areas?: Area[];
   initial?: Initial; submitLabel: string; error?: string; dupLeft?: string; dupId?: string;
@@ -185,17 +188,25 @@ export function AdForm({
   const [sendErr, setSendErr] = useState('');
   const noticeRef = useRef<HTMLDivElement>(null);
   const showNotice = () => requestAnimationFrame(() => noticeRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' }));
+  // أثر لكل محاولة لم تصل الخادم (منعها الفحص أو فشل الإرسال) — للتشخيص من لوحة الخادم.
+  const formBytes = () => {
+    let n = 0;
+    formRef.current?.querySelectorAll<HTMLInputElement>('input[type="file"][name]').forEach((el) => { for (const file of Array.from(el.files || [])) n += file.size; });
+    return n;
+  };
+  const report = (stage: 'client-block' | 'client-send-failed', detail: string) => { reportAdAttemptAction(stage, detail, formBytes()).catch(() => {}); };
   function onSubmit(e: React.FormEvent<HTMLFormElement>) {
-    const list = formRef.current ? adFormIssuesFromForm(formRef.current) : [];
+    const list = blockReason ? [blockReason] : formRef.current ? adFormIssuesFromForm(formRef.current) : [];
     setSendErr('');
     setIssues(list);
-    if (list.length) { e.preventDefault(); closePreview(); showNotice(); }
+    if (list.length) { e.preventDefault(); closePreview(); showNotice(); report('client-block', list.join(' | ')); }
   }
   async function send(fd: FormData) {
     try {
       await action(fd);
     } catch (e) {
       unstable_rethrow(e); // التحويل بعد النجاح يمر من هنا كما هو
+      report('client-send-failed', e instanceof Error ? e.message : String(e));
       closePreview();
       setSendErr('لم يُنشر إعلانك: تعذّر إرساله للخادم. ما كتبته باقٍ في الصفحة — تحقق من اتصالك ثم اضغط النشر مرة أخرى. إن تكرر، قلّل الصور أو احذف الفيديو، أو حدّث الصفحة.');
       showNotice();

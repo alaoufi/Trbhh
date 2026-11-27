@@ -70,6 +70,7 @@ services:
     environment:
       REDIS_URL: "redis://redis:6379"
       NODE_ENV: production
+      NODE_OPTIONS: "--max-old-space-size=${TRBHH_APP_HEAP_MB:-2048}"
       TZ: Asia/Riyadh
       COOKIE_SECURE: "true"
       # مساحة مؤقتة في الذاكرة فقط (تفريغ قاعدة البيانات من لوحة الإدارة) — الوسائط على R2.
@@ -81,7 +82,9 @@ services:
     ports:
       - "127.0.0.1:8101:3000"
     cap_drop: [ALL]
-    mem_limit: ${TRBHH_APP_MEM:-1536m}
+    # كان الحد 1536m فقتل النظام التطبيق عند بلوغه (10 مرات في 4 أيام، وكل مرة تقطع ما يُرفع لحظتها).
+    # الحد 3g سقف لا حجز، وذاكرة Node محددة دونه (NODE_OPTIONS أدناه) ليُفرّغها قبل بلوغ السقف.
+    mem_limit: ${TRBHH_APP_MEM:-3g}
     cpus: ${TRBHH_APP_CPUS:-2}
     pids_limit: 512
 

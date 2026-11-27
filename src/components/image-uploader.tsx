@@ -157,7 +157,13 @@ export function ImageUploader({
       {/* The actual submitted field — kept in sync with the selected/compressed
           files so the form uploads them (hidden inputs still submit their files). */}
       <input ref={hiddenInputRef} type="file" name={name} multiple accept="image/*" className="hidden" tabIndex={-1} aria-hidden="true" />
-      {/* Drop Zone */}
+      {/* عند بلوغ الحد يختفي زر الرفع ويحل محله تنبيه؛ حذف صورة يعيده. */}
+      {images.length >= maxImages ? (
+        <div role="status" className="rounded-xl border-2 border-amber-300 bg-amber-50 p-4 text-center">
+          <p className="text-sm font-extrabold text-amber-900">وصلت للحد الأقصى من الصور ({maxImages} صور)</p>
+          <p className="mt-1 text-xs font-medium text-amber-800">لتغيير صورة احذف واحدة من الصور بالأسفل ثم أضف غيرها.</p>
+        </div>
+      ) : (
       <div
         onDrop={handleDrop}
         onDragOver={handleDragOver}
@@ -183,6 +189,7 @@ export function ImageUploader({
           className="absolute inset-0 cursor-pointer opacity-0"
         />
       </div>
+      )}
 
       {/* Image Previews */}
       {images.length > 0 && (

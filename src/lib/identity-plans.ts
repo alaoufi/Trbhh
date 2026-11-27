@@ -99,7 +99,7 @@ export async function subscribeIdentityPlan(userId: number, idx: number, dur: Id
 }
 
 /** أقصى مهلة تُمنح في مرة واحدة (أيام). */
-export const IDENTITY_GRACE_MAX_DAYS = 3650;
+export const IDENTITY_GRACE_MAX_DAYS = 36500; // مفتوحة عملياً (100 سنة)؛ الحد يمنع فقط تاريخاً لا تقبله القاعدة
 export function clampGraceDays(n: number): number {
   return Number.isFinite(n) ? Math.min(IDENTITY_GRACE_MAX_DAYS, Math.max(0, Math.trunc(n))) : 0;
 }

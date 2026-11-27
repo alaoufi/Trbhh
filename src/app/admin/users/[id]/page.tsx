@@ -35,11 +35,11 @@ const KIND_LABEL: Record<string, { label: string; icon: React.ElementType }> = {
   account: { label: 'حذف حساب', icon: Trash2 },
 };
 
-export default async function AdminUserDetail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ saved?: string; sent?: string; error?: string; setpass?: string; bal?: string; idgrace?: string; linked?: string; dsale?: string; created?: string; depositok?: string }> }) {
+export default async function AdminUserDetail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ saved?: string; sent?: string; error?: string; setpass?: string; bal?: string; idgrace?: string; gdays?: string; linked?: string; dsale?: string; created?: string; depositok?: string }> }) {
   const session = await requireAdminPage('/admin/users/[id]');
   const {keys} = await readActorAccess(session.uid);
   const { id } = await params;
-  const { saved, sent, error, setpass, bal, linked, dsale, created, depositok, idgrace } = await searchParams;
+  const { saved, sent, error, setpass, bal, linked, dsale, created, depositok, idgrace, gdays } = await searchParams;
   const uid = Number(id);
   const fmtDay = (iso: string | null) => (iso ? iso.slice(0, 10) : '—');
   // هويات العضو واشتراكها: تُحمَّل لمن يملك عرض المحافظ فقط (قسمها مالي)، وأي تعذّر يُعرض كقسم فارغ.
@@ -150,7 +150,7 @@ export default async function AdminUserDetail({ params, searchParams }: { params
       {created === '1' && <Banner ok>تم إنشاء العضو. يمكنه الدخول بجواله وكلمة المرور التي حددتها.</Banner>}
       {depositok === '1' && <Banner ok>تم تحديث تأمين رصيد البيع المباشر للعضو.</Banner>}
       {bal === '1' && <Banner ok>تم تحديث رصيد العضو.</Banner>}
-      {idgrace === '1' && <Banner ok>مُنحت المهلة: يستطيع العضو النشر بهوياته الإضافية حتى التاريخ المبيّن في قسم الهويات.</Banner>}
+      {idgrace && <Banner ok>تم الحفظ: مُنحت المهلة{/^\d+$/.test(gdays || '') ? ` (${gdays} يوماً)` : ''}، والعضو ينشر بهوياته الإضافية{/^\d{4}-\d{2}-\d{2}$/.test(idgrace) ? ` حتى ${idgrace}` : ''}.</Banner>}
       {linked === 'unlinked' && <Banner ok>تم فك الحساب من الدخول الموحّد فقط. بقيت الإعلانات والمحفظة والسجل كما هي.</Banner>}
       {error && <Banner>{decodeURIComponent(error)}</Banner>}
 
@@ -346,10 +346,10 @@ export default async function AdminUserDetail({ params, searchParams }: { params
             <input type="hidden" name="userId" value={uid} />
             <label className="block space-y-1">
               <span className="text-xs font-bold">منح مهلة لهذا العضو (أيام)</span>
-              <input name="days" type="number" min={1} max={3650} defaultValue={30} className="h-10 w-32 rounded-lg border border-primary/30 bg-white px-3 text-sm" />
+              <input name="days" type="number" min={1} inputMode="numeric" required placeholder="مثال: 365" className="h-10 w-36 rounded-lg border border-primary/30 bg-white px-3 text-sm" />
             </label>
             <ConfirmSubmit msg="منح هذا العضو مهلة للنشر بهوياته الإضافية بلا خصم من رصيده؟" className="inline-flex h-10 items-center rounded-lg bg-primary px-4 text-sm font-extrabold text-white">منح المهلة</ConfirmSubmit>
-            <span className="basis-full text-[11px] text-muted-foreground">تُضاف الأيام إلى اشتراكه الساري إن وُجد، وإلا تبدأ من اليوم. لا تُخصم من رصيده، ولا تغيّر أسعار الباقات ولا مهلة بقية الأعضاء. تُسجَّل في سجل الإدارة.</span>
+            <span className="basis-full text-[11px] text-muted-foreground">اكتب أي عدد تريده من الأيام (365 = سنة). تُضاف إلى اشتراكه الساري إن وُجد، وإلا تبدأ من اليوم، وتاريخ النهاية يظهر أعلى هذا القسم بعد الحفظ. لا تُخصم من رصيده، ولا تغيّر أسعار الباقات ولا مهلة بقية الأعضاء. تُسجَّل في سجل الإدارة.</span>
           </form>
         )}
       </div>}

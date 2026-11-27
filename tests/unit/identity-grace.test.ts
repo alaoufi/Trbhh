@@ -12,7 +12,7 @@ describe('identity grace', () => {
   it('clamps the days', () => {
     expect(clampGraceDays(30)).toBe(30);
     expect(clampGraceDays(-5)).toBe(0);
-    expect(clampGraceDays(99999)).toBe(IDENTITY_GRACE_MAX_DAYS);
+    expect(clampGraceDays(999999)).toBe(IDENTITY_GRACE_MAX_DAYS);
     expect(clampGraceDays(NaN)).toBe(0);
     expect(clampGraceDays(7.9)).toBe(7);
   });

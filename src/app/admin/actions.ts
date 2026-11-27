@@ -1718,7 +1718,7 @@ export async function grantIdentityGraceAction(formData: FormData) {
   if (!r.ok) redirect(`/admin/users/${uid}?error=${encodeURIComponent('تعذّر منح المهلة')}#identities`);
   await logAdmin(admin.uid, 'مهلة هويات', `العضو #${uid}`, `${days} يوماً — حتى ${r.until?.toISOString().slice(0, 10)}`);
   revalidatePath(`/admin/users/${uid}`);
-  redirect(`/admin/users/${uid}?idgrace=1#identities`);
+  redirect(`/admin/users/${uid}?idgrace=${r.until?.toISOString().slice(0, 10) || '1'}&gdays=${days}#identities`);
 }
 
 export async function updateUserAction(formData: FormData) {

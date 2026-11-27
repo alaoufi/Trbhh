@@ -887,3 +887,9 @@ export function clampAdMaxImages(n: number): number {
 export async function getAdMaxImages(): Promise<number> {
   return clampAdMaxImages(await getSettingNum(SETTING_AD_MAX_IMAGES, 4));
 }
+
+/** رفض الإعلان عند تكرار الكلمات (حشو) — من الإدارة ← الإعدادات. موقوف افتراضياً بقرار المالك (2026-11-27). */
+export const SETTING_AD_REPEAT_GUARD = 'ad_repeat_guard_on';
+export async function adRepeatGuardOn(): Promise<boolean> {
+  return getSettingBool(SETTING_AD_REPEAT_GUARD, false).catch(() => false);
+}

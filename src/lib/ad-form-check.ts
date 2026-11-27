@@ -29,6 +29,8 @@ export type AdFormCheckInput = {
   /** نص العنوان والوصف لفحص التكرار قبل الإرسال (نفس قاعدة الخادم). */
   title?: string;
   detail?: string;
+  /** هل قاعدة رفض التكرار مفعّلة من الإدارة؟ إن لم تكن فلا يُفحص التكرار أصلاً. */
+  repeatGuard?: boolean;
 };
 
 const mb = (bytes: number) => Math.ceil(bytes / (1024 * 1024));
@@ -41,7 +43,7 @@ export function adFormIssues(input: AdFormCheckInput): string[] {
     if (!seen.has(text)) { seen.add(text); out.push(text); }
   }
   if (input.hasContactFields && !input.phone.trim() && !input.whatsapp.trim()) out.push('رقم للتواصل: اكتب رقم الجوال أو الواتساب');
-  const stuffing = keywordStuffingDetail(input.title || '', input.detail || '');
+  const stuffing = input.repeatGuard ? keywordStuffingDetail(input.title || '', input.detail || '') : null;
   if (stuffing) out.push(stuffingMessage(stuffing));
   const max = input.maxBytes ?? AD_UPLOAD_MAX_BYTES;
   if (input.uploadBytes > max) out.push(`حجم الصور والفيديو والصوت معاً ${mb(input.uploadBytes)} ميجا، والحد ${mb(max)} ميجا — احذف بعض الصور أو اختر فيديو أقصر`);
@@ -59,7 +61,7 @@ function ownLabel(el: Field): string {
 }
 
 /** يقرأ حالة النموذج من الصفحة: الحقول غير المكتملة، أرقام التواصل، ومجموع أحجام الملفات المرفقة. */
-export function adFormIssuesFromForm(form: HTMLFormElement, maxBytes?: number): string[] {
+export function adFormIssuesFromForm(form: HTMLFormElement, opts: { maxBytes?: number; repeatGuard?: boolean } = {}): string[] {
   const invalid: { name: string; label: string }[] = [];
   let uploadBytes = 0;
   for (const el of Array.from(form.elements) as Field[]) {
@@ -71,7 +73,7 @@ export function adFormIssuesFromForm(form: HTMLFormElement, maxBytes?: number): 
   return adFormIssues({
     invalid,
     hasContactFields: !!form.querySelector('[name="phone"]') || !!form.querySelector('[name="whatsapp"]'),
-    phone: val('phone'), whatsapp: val('whatsapp'), uploadBytes, maxBytes,
+    phone: val('phone'), whatsapp: val('whatsapp'), uploadBytes, maxBytes: opts.maxBytes, repeatGuard: opts.repeatGuard,
     title: val('title'), detail: val('detail'),
   });
 }

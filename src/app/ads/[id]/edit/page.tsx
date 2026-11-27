@@ -1,4 +1,4 @@
-import { getAdMaxImages } from '@/lib/settings';
+import { getAdMaxImages, adRepeatGuardOn } from '@/lib/settings';
 import { prisma } from '@/lib/prisma';
 import { notFound, redirect } from 'next/navigation';
 import { getSession } from '@/lib/auth';
@@ -27,6 +27,7 @@ export default async function EditAdPage({ params, searchParams }: { params: Pro
     <div className="space-y-4">
       <h1 className="text-xl font-bold">تعديل الإعلان</h1>
       <AdForm
+        repeatGuard={await adRepeatGuardOn()}
         maxImages={Math.max(0, (await getAdMaxImages()) - (await prisma.photos.count({ where: { other_id: BigInt(Number(id)) } }).catch(() => 0)))}
         categoryConfig={await getCategoryFormConfig()}
         allowOldPrice={dealsOn}

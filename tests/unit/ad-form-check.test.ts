@@ -35,6 +35,19 @@ vi.mock('@/lib/prisma', () => ({ prisma: {} }));
 vi.mock('@/lib/secret-settings', () => ({ SECRET_SETTING_KEYS: new Set(), isSealed: () => false, openSetting: (_k: string, v: string) => v, sealSetting: (_k: string, v: string) => v }));
 import { clampAdMaxImages } from '@/lib/settings';
 
+describe('repeat guard in the form', () => {
+  const stuffed = { ...base, title: 'تأجير تأجير تأجير', detail: 'تأجير تأجير تأجير رافعات معدات' };
+  it('does not check repetition when the guard is off', () => {
+    expect(adFormIssues(stuffed)).toEqual([]);
+    expect(adFormIssues({ ...stuffed, repeatGuard: false })).toEqual([]);
+  });
+  it('names the repeated word when the guard is on', () => {
+    const out = adFormIssues({ ...stuffed, repeatGuard: true });
+    expect(out).toHaveLength(1);
+    expect(out[0]).toContain('تاجير');
+  });
+});
+
 describe('ad image limit', () => {
   it('keeps the limit between 1 and 10 and defaults to 4', () => {
     expect(clampAdMaxImages(4)).toBe(4);

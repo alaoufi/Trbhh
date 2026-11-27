@@ -1,6 +1,6 @@
 'use server';
 import { attemptOutcome, logAdAttempt, redirectTarget } from '@/lib/ad-attempts';
-import { getAdMaxImages } from '@/lib/settings';
+import { getAdMaxImages, adRepeatGuardOn } from '@/lib/settings';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { createHash } from 'crypto';
@@ -287,7 +287,7 @@ async function createAdInner(formData: FormData) {
   // جوال أو واتساب إجباري حتى يستطيع العملاء التواصل مع صاحب الإعلان
   if (!phone && !whatsapp) redirect(`/ads/new?error=contact${q}`);
   // منع حشو الكلمات (تكرار العبارات لخداع محرك البحث)
-  if (isKeywordStuffing(title, detail)) redirect('/ads/new?error=repeat');
+  if ((await adRepeatGuardOn()) && isKeywordStuffing(title, detail)) redirect('/ads/new?error=repeat');
 
   // سياسة المحتوى النصّي (متّفق عليها): الكلمة المخالفة لا تحجب الإعلان إطلاقاً — تُشفَّر بنجوم
   // فقط ويُنشر الإعلان، إلا إن كانت من الكلمات المستثناة (قائمة السماح مثل «وايت سكس») فتبقى كما هي.
@@ -582,7 +582,7 @@ export async function updateAdAction(formData: FormData) {
   const eTitle = String(formData.get('title') || '').trim();
   const eDetail = String(formData.get('detail') || '').trim();
   if (!phone && !whatsapp) redirect(`/ads/${toInt(adId)}/edit?error=contact`);
-  if (isKeywordStuffing(eTitle, eDetail)) redirect(`/ads/${toInt(adId)}/edit?error=repeat`);
+  if ((await adRepeatGuardOn()) && isKeywordStuffing(eTitle, eDetail)) redirect(`/ads/${toInt(adId)}/edit?error=repeat`);
   // سياسة موحّدة مع الإنشاء: الكلمات المخالفة تُشفَّر بنجوم ولا تحجب الإعلان ولا تحظر الحساب،
   // والجُمل المستثناة (قائمة السماح) تمرّ عادية تماماً بلا تشفير ولا وسم. لا تصنيف حاجب على النصّ.
   const eGuard = await censorGuard(eTitle, eDetail);

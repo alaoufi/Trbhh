@@ -1,4 +1,4 @@
-import { getAdMaxImages } from '@/lib/settings';
+import { getAdMaxImages, adRepeatGuardOn } from '@/lib/settings';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { getSession } from '@/lib/auth';
@@ -157,6 +157,7 @@ export default async function NewAdPage({ searchParams }: { searchParams: Promis
       )}
       <AdForm
         blockReason={identityBlockText}
+        repeatGuard={await adRepeatGuardOn()}
         maxImages={await getAdMaxImages()}
         categoryConfig={await getCategoryFormConfig()}
         allowSchedule={allowSchedule}

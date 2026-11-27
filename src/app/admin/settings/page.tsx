@@ -1,5 +1,5 @@
 import { cleanDomainVerification } from '@/lib/domain-verification';
-import { getSetting as getSettingRaw, SETTING_DOMAIN_VERIFICATION, getAdMaxImages } from '@/lib/settings';
+import { getSetting as getSettingRaw, SETTING_DOMAIN_VERIFICATION, getAdMaxImages, adRepeatGuardOn } from '@/lib/settings';
 import { apnsConfigured } from '@/lib/apns';
 import { AccessPage } from '@/components/access-boundary';
 import { AccessBoundary } from '@/components/access-boundary';
@@ -37,6 +37,7 @@ export default async function AdminSettings({ searchParams }: { searchParams: Pr
   const [{ saved, error: saveError }, w, msgDeleteMin, homeStats, statsAudience, classifiedDays, splashSeconds, adsApproval, appCfg, dupThresholds, cdup, pushOn, suggestOn, savedSearchOn, matchNotifyOn, storeReportOn, scheduleOn, bumpOn, adContactStatsOn, couponsOn, stockOn, hoursOn, dealsOn, autoRenewOn, auctionOn, staffOn, nameLockOn, homeActionsOn, archiveAutodeleteOn, platformRatingOn, adLifetimeDays, strikeBanDays, maxProfiles, identityPlans, identityExemptDays, maxStores, scheduleMaxDays, storeShieldOn, adReviewsOn, requestsMarketOn, guideBookOn, homeMaxPerSeller] = await Promise.all([searchParams, getMemberWindows(), getMsgDeleteMinutes(), getHomeStats(), getClassifiedStatsAudience(), getClassifiedLifetimeDays(), getClassifiedSplashSeconds(), getSettingBool(SETTING_ADS_APPROVAL, false), getAppConfig(), getDupThresholds(), getClassifiedDupConfig(), getSettingBool('push_on', false), getSettingBool('search_suggest_on', true), getSettingBool('saved_search_on', true), getSettingBool('match_notify_on', false), getSettingBool('store_report_on', false), getSettingBool('schedule_on', false), getSettingBool('bump_on', false), getSettingBool('ad_contact_stats_on', true), getSettingBool('coupons_on', false), getSettingBool('stock_on', false), getSettingBool('hours_on', false), getSettingBool('deals_on', false), getSettingBool('autorenew_on', false), getSettingBool('auction_on', false), getSettingBool('staff_on', false), getSettingBool('namelock_on', true), getSettingBool('home_actions_on', true), getSettingBool('archive_autodelete_on', false), getSettingBool('platform_rating_on', true), getAdLifetimeDays(), getStrikeBanDays(), getSettingNum('max_profiles', 5), getIdentityPlans(), getExemptDays(), getSettingNum('max_stores', 3), getSettingNum('schedule_max_days', 30), getStoreShield(), getSettingBool('ad_reviews_on', true), getSettingBool('requests_market_on', true), getSettingBool('guide_book_enabled', true), getSettingNum('home_max_per_seller', 3)]);
   const apnsReady = apnsConfigured();
   const adMaxImages = await getAdMaxImages();
+  const repeatGuardOn = await adRepeatGuardOn();
   const domainVerification = cleanDomainVerification(await getSettingRaw(SETTING_DOMAIN_VERIFICATION, ''));
   return (
     <div className="max-w-lg space-y-4">
@@ -73,6 +74,10 @@ export default async function AdminSettings({ searchParams }: { searchParams: Pr
           <span className="text-sm font-medium">الحد الأقصى لعدد الهويات الشخصية للعضو</span>
           <input name="maxProfiles" type="number" min={0} defaultValue={maxProfiles} className="h-11 w-full rounded-lg border border-primary/30 bg-white px-3 text-sm outline-none focus:ring-2 focus:ring-primary/40" />
           <span className="block text-xs text-muted-foreground">كم هوية شخصية للنشر يستطيع العضو إنشاءها (عدا المتاجر). 0 = بلا حد.</span>
+        </label>
+        <label className="flex items-start gap-2 text-sm">
+          <input type="checkbox" name="adRepeatGuard" defaultChecked={repeatGuardOn} className="mt-0.5 h-4 w-4 accent-primary" />
+          <span><b>رفض الإعلان عند تكرار الكلمات</b> — عند التفعيل يُرفض الإعلان الذي تتكرر فيه كلمة 12 مرة فأكثر أو عبارة 4 مرات (حماية من حشو الكلمات)، وتُسمّى للعضو الكلمة المكررة. موقوف افتراضياً: الإعلانات تُنشر مهما تكررت كلماتها.</span>
         </label>
         <label className="block space-y-1">
           <span className="text-sm font-medium">أقصى عدد صور للإعلان الواحد</span>

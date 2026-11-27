@@ -72,13 +72,15 @@ function InfoItem({ icon: Icon, children }: { icon: React.ElementType; children:
 }
 
 export function AdForm({
-  action, maxImages = 4, blockReason = '', countries, cities, areas = [], initial, submitLabel, error, dupLeft, dupId, needPrice, needBal, dest, limitMax, gapHours, gapWait, blockCat, banned, allowSchedule, scheduleMaxDays = 30, allowOldPrice, allowStock, urgentOffer, featuredOffer, identity, categoryConfig,
+  action, maxImages = 4, blockReason = '', repeatGuard = false, countries, cities, areas = [], initial, submitLabel, error, dupLeft, dupId, needPrice, needBal, dest, limitMax, gapHours, gapWait, blockCat, banned, allowSchedule, scheduleMaxDays = 30, allowOldPrice, allowStock, urgentOffer, featuredOffer, identity, categoryConfig,
 }: {
   action: (fd: FormData) => void | Promise<void>;
   /** كم صورة يمكن إضافتها الآن (حد الإعدادات ناقص الصور الموجودة عند التعديل). */
   maxImages?: number;
   /** سبب يمنع النشر من أصله (مثل هوية بلا اشتراك): يُعرض عند الضغط على النشر بدل إرسال طلب سيُرفض. */
   blockReason?: string;
+  /** قاعدة رفض تكرار الكلمات مفعّلة من الإدارة؟ */
+  repeatGuard?: boolean;
   categoryConfig?: CategoryFormConfig;
   countries: Country[]; cities: City[]; areas?: Area[];
   initial?: Initial; submitLabel: string; error?: string; dupLeft?: string; dupId?: string;
@@ -198,7 +200,7 @@ export function AdForm({
   };
   const report = (stage: 'client-block' | 'client-send-failed', detail: string) => { reportAdAttemptAction(stage, detail, formBytes()).catch(() => {}); };
   function onSubmit(e: React.FormEvent<HTMLFormElement>) {
-    const list = blockReason ? [blockReason] : formRef.current ? adFormIssuesFromForm(formRef.current) : [];
+    const list = blockReason ? [blockReason] : formRef.current ? adFormIssuesFromForm(formRef.current, { repeatGuard }) : [];
     setSendErr('');
     setIssues(list);
     if (list.length) { e.preventDefault(); closePreview(); showNotice(); report('client-block', list.join(' | ')); }

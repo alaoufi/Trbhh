@@ -5,6 +5,9 @@
 set -euo pipefail
 cd /opt/trbhh
 COMPOSE=(docker compose -f deploy/edge-server/compose.yml)
+# نشر واحد في المرة: نشران متداخلان يتنازعان اسم الحاوية (ظهر ذلك مرتين). الثاني ينتظر الأول حتى 30 دقيقة.
+exec 9>/srv/trbhh/tmp/release.lock
+flock -w 1800 9 || { echo "RELEASE_FAILED نشر آخر ما زال يعمل"; exit 1; }
 STATE=/srv/trbhh/release-current
 commit="$(git rev-parse HEAD)"
 prev="$(cat "$STATE" 2>/dev/null || true)"

@@ -28,7 +28,9 @@ fi
 echo "release: building $commit (live: ${prev:-none})"
 # سجل البناء الطويل يُحفظ في ملف ولا يُطبع إلا آخره عند الفشل.
 BUILD_LOG=/srv/trbhh/tmp/build.log
-if ! TRBHH_RELEASE_COMMIT="$commit" "${COMPOSE[@]}" build app > "$BUILD_LOG" 2>&1; then
+# سرّ البناء ملف خارج مجلد المستودع (/etc/trbhh/actions.key): بناء compose عبر bake يرفض قراءته بلا إذن،
+# فنبني بالمسار العادي، ونسمح بالقراءة إن استُخدم bake على أي حال.
+if ! COMPOSE_BAKE=false BUILDX_BAKE_ENTITLEMENTS_FS=0 TRBHH_RELEASE_COMMIT="$commit" "${COMPOSE[@]}" build app > "$BUILD_LOG" 2>&1; then
   tail -n 40 "$BUILD_LOG"; echo "RELEASE_FAILED build (السجل الكامل: $BUILD_LOG)"; exit 1
 fi
 echo "release: built"

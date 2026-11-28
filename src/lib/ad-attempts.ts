@@ -23,7 +23,7 @@ export function attemptOutcome(target: string | null, error?: unknown): string {
   if (target) {
     const [path, query = ''] = target.split('?');
     const q = new URLSearchParams(query);
-    if (q.get('error')) return `rejected:${q.get('error')}`.slice(0, 120);
+    if (q.get('error')) return `rejected:${q.get('error')}${q.get('cmsg') ? `: ${q.get('cmsg')}` : ''}`.slice(0, 200);
     if (q.get('published') || q.get('added') === '1') return 'published';
     if (q.get('pending') || q.get('added') === 'pending') return 'pending-approval';
     if (q.get('scheduled')) return 'scheduled';

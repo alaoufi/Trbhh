@@ -465,7 +465,8 @@ async function createAdInner(formData: FormData) {
       } : {}),
     },
   })).catch(error => {
-    if (error instanceof CategoryValidationError) redirect(`/ads/new?error=category${q}`);
+    // سبب الرفض بنصه (مثل «الحقل مطلوب: كذا») يُمرَّر للصفحة ليراه العضو، بدل رسالة عامة.
+    if (error instanceof CategoryValidationError) redirect(`/ads/new?error=category&cmsg=${encodeURIComponent(error.message.slice(0, 120))}${q}`);
     throw error;
   });
 
@@ -640,7 +641,7 @@ export async function updateAdAction(formData: FormData) {
       ...preserved,
     },
   }), { adId: ad.id, memberId: BigInt(session.uid) }).catch(error => {
-    if (error instanceof CategoryValidationError) redirect(`/ads/${toInt(adId)}/edit?error=category`);
+    if (error instanceof CategoryValidationError) redirect(`/ads/${toInt(adId)}/edit?error=category&cmsg=${encodeURIComponent(error.message.slice(0, 120))}`);
     throw error;
   });
 

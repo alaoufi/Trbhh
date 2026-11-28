@@ -65,9 +65,12 @@ export function adFormIssuesFromForm(form: HTMLFormElement, opts: { maxBytes?: n
   const invalid: { name: string; label: string }[] = [];
   let uploadBytes = 0;
   for (const el of Array.from(form.elements) as Field[]) {
-    if (!el.name || el.disabled) continue;
-    if (el instanceof HTMLInputElement && el.type === 'file') { for (const file of Array.from(el.files || [])) uploadBytes += file.size; continue; }
-    if (typeof el.checkValidity === 'function' && !el.checkValidity()) invalid.push({ name: el.name, label: ownLabel(el) });
+    if (el.disabled) continue;
+    if (el instanceof HTMLInputElement && el.type === 'file') { if (el.name) for (const file of Array.from(el.files || [])) uploadBytes += file.size; continue; }
+    // حقول القسم الفرعي بلا name (قيمها تُرسل مجمّعة في حقل مخفي) لكنها قد تكون مطلوبة: تُفحص هي أيضاً،
+    // وإلا مرّت من هنا ورفضها الخادم. ما ليس له name ولا هو مطلوب (حقول مساعدة) يُتجاهل.
+    if (!el.name && !el.required) continue;
+    if (typeof el.checkValidity === 'function' && !el.checkValidity()) invalid.push({ name: el.name || '', label: ownLabel(el) });
   }
   const val = (n: string) => (form.querySelector(`[name="${n}"]`) as HTMLInputElement | null)?.value || '';
   return adFormIssues({

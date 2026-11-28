@@ -72,7 +72,7 @@ function InfoItem({ icon: Icon, children }: { icon: React.ElementType; children:
 }
 
 export function AdForm({
-  action, maxImages = 4, blockReason = '', repeatGuard = false, countries, cities, areas = [], initial, submitLabel, error, dupLeft, dupId, needPrice, needBal, dest, limitMax, gapHours, gapWait, blockCat, banned, allowSchedule, scheduleMaxDays = 30, allowOldPrice, allowStock, urgentOffer, featuredOffer, identity, categoryConfig,
+  action, maxImages = 4, blockReason = '', repeatGuard = false, categoryError = '', countries, cities, areas = [], initial, submitLabel, error, dupLeft, dupId, needPrice, needBal, dest, limitMax, gapHours, gapWait, blockCat, banned, allowSchedule, scheduleMaxDays = 30, allowOldPrice, allowStock, urgentOffer, featuredOffer, identity, categoryConfig,
 }: {
   action: (fd: FormData) => void | Promise<void>;
   /** كم صورة يمكن إضافتها الآن (حد الإعدادات ناقص الصور الموجودة عند التعديل). */
@@ -83,6 +83,8 @@ export function AdForm({
   repeatGuard?: boolean;
   categoryConfig?: CategoryFormConfig;
   countries: Country[]; cities: City[]; areas?: Area[];
+  /** نص سبب رفض حقول القسم كما أعاده الخادم. */
+  categoryError?: string;
   initial?: Initial; submitLabel: string; error?: string; dupLeft?: string; dupId?: string;
   needPrice?: string; needBal?: string; dest?: string;
   limitMax?: string; gapHours?: string; gapWait?: string; blockCat?: string; banned?: boolean; allowSchedule?: boolean; scheduleMaxDays?: number;
@@ -234,7 +236,7 @@ export function AdForm({
       <SubmitOverlay label="جارٍ رفع الإعلان…" />
       {initial?.id && <input type="hidden" name="adId" value={initial.id} />}
       {dest && <input type="hidden" name="dest" value={dest} />}
-      {error === 'category' && categoryConfig && <p role="alert" className="rounded border border-red-300 p-3 text-sm text-red-700">{categoryConfig.labels.error}</p>}
+      {error === 'category' && <p role="alert" className="rounded-xl border-2 border-red-500 bg-red-100 p-3 text-sm font-bold text-red-900"><b className="block text-base">لم يُنشر إعلانك</b>{categoryError || categoryConfig?.labels.error || 'أكمل حقول القسم ثم أعد النشر.'}</p>}
 
       {error === 'missing' && (
         <div className="rounded-lg border-2 border-red-400 bg-red-50 p-3 text-sm font-bold text-red-800">
@@ -638,6 +640,12 @@ export function AdForm({
         )}
         {/* رفض الخادم: التحويل يعيد نفس الصفحة والشاشة تبقى عند زر النشر، فرسالة أعلى الصفحة لا تُرى.
             نكررها هنا عند الزر ونمرّر الشاشة إليها. */}
+        {error === 'category' && issues.length === 0 && !sendErr && (
+          <div role="alert" className="rounded-xl border-2 border-red-500 bg-red-100 p-3 text-sm font-bold text-red-900">
+            <b className="block text-base">لم يُنشر إعلانك</b>
+            {categoryError || categoryConfig?.labels.error || 'أكمل حقول القسم ثم أعد النشر.'} اختر القسم والقسم الفرعي وأكمل حقوله، ثم اضغط النشر.
+          </div>
+        )}
         {rejection && issues.length === 0 && !sendErr && (
           <div role="alert" className="rounded-xl border-2 border-red-500 bg-red-100 p-3 text-sm font-bold text-red-900">
             <b className="block text-base">{rejection.title}</b>

@@ -13,7 +13,7 @@ export default async function EditAdPage({ params, searchParams }: { params: Pro
   const session = await getSession();
   if (!session) redirect('/login');
   const { id } = await params;
-  const { error, hours } = await searchParams;
+  const { error, hours, cmsg } = await searchParams as { error?: string; hours?: string; cmsg?: string };
   const [initial, countries, cities, areas] = await Promise.all([
     getAdForEdit(Number(id), session.uid),
     getCountries(), getCities(), getAreas(),
@@ -39,6 +39,7 @@ export default async function EditAdPage({ params, searchParams }: { params: Pro
         initial={initial}
         submitLabel="حفظ التعديلات"
         error={error}
+        categoryError={cmsg}
         gapHours={hours}
       />
     </div>

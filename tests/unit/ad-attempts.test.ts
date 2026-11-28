@@ -22,6 +22,7 @@ describe('ad attempt outcome', () => {
     expect(attemptOutcome('/account/ads?scheduled=1')).toBe('scheduled');
     expect(attemptOutcome('/ads/new?error=limit&max=3')).toBe('rejected:limit');
     expect(attemptOutcome('/store?error=suspended')).toBe('rejected:suspended');
+    expect(attemptOutcome('/ads/new?error=category&cmsg=' + encodeURIComponent('الحقل مطلوب: المساحة'))).toBe('rejected:category: الحقل مطلوب: المساحة');
     expect(attemptOutcome('/store?sub=expired&from=ad#sub')).toBe('rejected:store-sub-expired');
     expect(attemptOutcome('/account/profiles?idexpired=1#packages')).toBe('rejected:identity-expired');
     expect(attemptOutcome('/login')).toBe('rejected:not-signed-in');

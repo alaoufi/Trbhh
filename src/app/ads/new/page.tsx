@@ -12,7 +12,7 @@ import { createAdAction } from '../actions';
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'أضف إعلان' };
 
-export default async function NewAdPage({ searchParams }: { searchParams: Promise<{ error?: string; left?: string; max?: string; hours?: string; wait?: string; cat?: string; banned?: string; dup?: string; price?: string; bal?: string; dest?: string }> }) {
+export default async function NewAdPage({ searchParams }: { searchParams: Promise<{ cmsg?: string; error?: string; left?: string; max?: string; hours?: string; wait?: string; cat?: string; banned?: string; dup?: string; price?: string; bal?: string; dest?: string }> }) {
   const allowSchedule = (await getSettingBool('schedule_on', false).catch(() => false)) && !(await getSettingBool(SETTING_ADS_APPROVAL, false).catch(() => false));
   const scheduleMaxDays = await import('@/lib/settings').then((m) => m.getScheduleMaxDays()).catch(() => 30);
   const [dealsOn, stockOn] = await Promise.all([
@@ -23,7 +23,7 @@ export default async function NewAdPage({ searchParams }: { searchParams: Promis
   const extras = await import('@/lib/settings').then((m) => m.getAdExtras()).catch(() => null);
   const session = await getSession();
   if (!session) redirect('/login?next=%2Fads%2Fnew');
-  const { error, left, max, hours, wait, cat, banned, dup, price, bal, dest } = await searchParams;
+  const { error, left, max, hours, wait, cat, banned, dup, price, bal, dest, cmsg } = await searchParams;
   // الهوية الفعّالة الحالية (نفس مصدر createAdAction) — لعرضها صريحةً وتحديد المجال افتراضياً
   const active = await import('@/lib/profiles').then((m) => m.getActiveProfile(session.uid)).catch(() => null);
   // الوجهة: المعامل الصريح يفصل (store/personal)، وإلا تُشتقّ من مجال الهوية الفعّالة —
@@ -173,6 +173,7 @@ export default async function NewAdPage({ searchParams }: { searchParams: Promis
         initial={{ phone: user?.phoneNumber ?? '', whatsapp: user?.phone_whatsapp ?? '' }}
         submitLabel="نشر الإعلان"
         error={error}
+        categoryError={cmsg}
         dupLeft={left}
         dupId={dup}
         needPrice={price}

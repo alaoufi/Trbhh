@@ -193,7 +193,13 @@ export function AdForm({
   const noticeRef = useRef<HTMLDivElement>(null);
   const showNotice = () => requestAnimationFrame(() => noticeRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' }));
   // عند رجوع الصفحة برفض من الخادم: أظهر السبب للعضو حيث هو.
-  useEffect(() => { if (error) showNotice(); }, [error]);
+  // أسباب الرفض مجتمعة: نواقص النموذج، أو فشل الإرسال، أو رفض الخادم (بنصه).
+  const serverRefusal = error === 'category'
+    ? [`${categoryError || categoryConfig?.labels.error || 'حقول القسم غير مكتملة.'} اختر القسم والقسم الفرعي وأكمل حقوله.`]
+    : rejection ? [`${rejection.reason} ${rejection.nextStep}`.trim()] : [];
+  const refusal = issues.length ? issues : sendErr ? [sendErr] : serverRefusal;
+  const [refusalOpen, setRefusalOpen] = useState(false);
+  useEffect(() => { if (error) { setRefusalOpen(true); showNotice(); } }, [error]);
   // أثر لكل محاولة لم تصل الخادم (منعها الفحص أو فشل الإرسال) — للتشخيص من لوحة الخادم.
   const formBytes = () => {
     let n = 0;
@@ -205,7 +211,7 @@ export function AdForm({
     const list = blockReason ? [blockReason] : formRef.current ? adFormIssuesFromForm(formRef.current, { repeatGuard }) : [];
     setSendErr('');
     setIssues(list);
-    if (list.length) { e.preventDefault(); closePreview(); showNotice(); report('client-block', list.join(' | ')); }
+    if (list.length) { e.preventDefault(); closePreview(); setRefusalOpen(true); showNotice(); report('client-block', list.join(' | ')); }
   }
   async function send(fd: FormData) {
     try {
@@ -214,7 +220,8 @@ export function AdForm({
       unstable_rethrow(e); // التحويل بعد النجاح يمر من هنا كما هو
       report('client-send-failed', e instanceof Error ? e.message : String(e));
       closePreview();
-      setSendErr('لم يُنشر إعلانك: تعذّر إرساله للخادم. ما كتبته باقٍ في الصفحة — تحقق من اتصالك ثم اضغط النشر مرة أخرى. إن تكرر، قلّل الصور أو احذف الفيديو، أو حدّث الصفحة.');
+      setSendErr('تعذّر إرسال الإعلان للخادم: تحقق من اتصالك بالإنترنت. إن تكرر، قلّل الصور أو احذف الفيديو، أو حدّث الصفحة.');
+      setRefusalOpen(true);
       showNotice();
     }
   }
@@ -631,29 +638,32 @@ export function AdForm({
           )}
         </div>
       )}
+      {/* نتيجة الضغط على «نشر»: إما قائمة مرقّمة بأسباب الرفض هنا وفي نافذة وسط الشاشة، أو رسالة «تم النشر»
+          في الصفحة التالية. لا ضغطة بلا رسالة. */}
       <div ref={noticeRef} aria-live="assertive">
-        {issues.length > 0 && (
-          <div role="alert" className="rounded-xl border-2 border-red-400 bg-red-50 p-3 text-sm text-red-800">
-            <b className="block">لم يُنشر إعلانك بعد — أكمل التالي ثم اضغط النشر:</b>
-            <ul className="mt-1.5 list-disc space-y-1 pr-5 font-bold">{issues.map((t) => <li key={t}>{t}</li>)}</ul>
+        {refusal.length > 0 && (
+          <div role="alert" className="rounded-xl border-2 border-red-500 bg-red-50 p-3 text-sm text-red-900">
+            <b className="block text-base">رُفض النشر للأسباب التالية:</b>
+            <ol className="mt-1.5 list-decimal space-y-1 pr-6 font-bold">{refusal.map((t) => <li key={t}>{t}</li>)}</ol>
+            <span className="mt-2 block text-xs font-bold text-red-800">ما كتبته باقٍ في الصفحة — أصلح ما ذُكر ثم اضغط النشر.</span>
           </div>
         )}
-        {/* رفض الخادم: التحويل يعيد نفس الصفحة والشاشة تبقى عند زر النشر، فرسالة أعلى الصفحة لا تُرى.
-            نكررها هنا عند الزر ونمرّر الشاشة إليها. */}
-        {error === 'category' && issues.length === 0 && !sendErr && (
-          <div role="alert" className="rounded-xl border-2 border-red-500 bg-red-100 p-3 text-sm font-bold text-red-900">
-            <b className="block text-base">لم يُنشر إعلانك</b>
-            {categoryError || categoryConfig?.labels.error || 'أكمل حقول القسم ثم أعد النشر.'} اختر القسم والقسم الفرعي وأكمل حقوله، ثم اضغط النشر.
-          </div>
-        )}
-        {rejection && issues.length === 0 && !sendErr && (
-          <div role="alert" className="rounded-xl border-2 border-red-500 bg-red-100 p-3 text-sm font-bold text-red-900">
-            <b className="block text-base">{rejection.title}</b>
-            {rejection.reason} {rejection.nextStep}
-          </div>
-        )}
-        {sendErr && <div role="alert" className="rounded-xl border-2 border-red-400 bg-red-50 p-3 text-sm font-bold text-red-800">{sendErr}</div>}
       </div>
+      {refusalOpen && refusal.length > 0 && (
+        <div className="fixed inset-0 z-[250] flex items-center justify-center bg-black/60 p-4" role="alertdialog" aria-modal="true" aria-label="رُفض النشر" onClick={() => setRefusalOpen(false)}>
+          <div className="w-full max-w-sm overflow-hidden rounded-2xl bg-white shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="bg-red-600 px-4 py-3 text-base font-extrabold text-white">✖ رُفض النشر</div>
+            <div className="max-h-[60vh] overflow-y-auto p-4 text-sm text-slate-800">
+              <b className="block">للأسباب التالية:</b>
+              <ol className="mt-2 list-decimal space-y-1.5 pr-6 font-bold">{refusal.map((t) => <li key={t}>{t}</li>)}</ol>
+              <p className="mt-3 text-xs font-bold text-slate-600">ما كتبته باقٍ في الصفحة. أصلح ما ذُكر ثم اضغط النشر مرة أخرى.</p>
+            </div>
+            <div className="border-t p-3">
+              <button type="button" autoFocus onClick={() => { setRefusalOpen(false); showNotice(); }} className="h-11 w-full rounded-lg bg-primary text-sm font-extrabold text-white">حسناً، سأصلحها</button>
+            </div>
+          </div>
+        </div>
+      )}
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" onClick={openPreview} className="inline-flex h-11 items-center gap-1.5 rounded-lg border-2 border-primary/40 bg-white px-4 text-sm font-extrabold text-primary shadow-sm transition hover:bg-primary/5">
           <Eye className="h-4 w-4" /> معاينة الإعلان

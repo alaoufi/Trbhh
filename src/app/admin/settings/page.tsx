@@ -1,5 +1,5 @@
 import { cleanDomainVerification } from '@/lib/domain-verification';
-import { getSetting as getSettingRaw, SETTING_DOMAIN_VERIFICATION, getAdMaxImages, adRepeatGuardOn, identitiesOn } from '@/lib/settings';
+import { getSetting as getSettingRaw, SETTING_DOMAIN_VERIFICATION, getAdMaxImages, adRepeatGuardOn, adLinksOn, identitiesOn } from '@/lib/settings';
 import { apnsConfigured } from '@/lib/apns';
 import { AccessPage } from '@/components/access-boundary';
 import { AccessBoundary } from '@/components/access-boundary';
@@ -38,6 +38,7 @@ export default async function AdminSettings({ searchParams }: { searchParams: Pr
   const apnsReady = apnsConfigured();
   const adMaxImages = await getAdMaxImages();
   const repeatGuardOn = await adRepeatGuardOn();
+  const linksOn = await adLinksOn();
   const idFeatureOn = await identitiesOn();
   const domainVerification = cleanDomainVerification(await getSettingRaw(SETTING_DOMAIN_VERIFICATION, ''));
   return (
@@ -75,6 +76,10 @@ export default async function AdminSettings({ searchParams }: { searchParams: Pr
           <span className="text-sm font-medium">الحد الأقصى لعدد الهويات الشخصية للعضو</span>
           <input name="maxProfiles" type="number" min={0} defaultValue={maxProfiles} className="h-11 w-full rounded-lg border border-primary/30 bg-white px-3 text-sm outline-none focus:ring-2 focus:ring-primary/40" />
           <span className="block text-xs text-muted-foreground">كم هوية شخصية للنشر يستطيع العضو إنشاءها (عدا المتاجر). 0 = بلا حد.</span>
+        </label>
+        <label className="flex items-start gap-2 text-sm">
+          <input type="checkbox" name="adLinksOn" defaultChecked={linksOn} className="mt-0.5 h-4 w-4 accent-primary" />
+          <span><b>روابط الإعلان قابلة للضغط</b> — أي رابط يكتبه المعلن في وصف إعلانه (يبدأ بـ http أو https أو www) يظهر رابطاً يفتح في صفحة جديدة. عند الإيقاف تظهر الروابط نصاً عادياً. محركات البحث لا تتبع هذه الروابط.</span>
         </label>
         <label className="flex items-start gap-2 text-sm">
           <input type="checkbox" name="adRepeatGuard" defaultChecked={repeatGuardOn} className="mt-0.5 h-4 w-4 accent-primary" />

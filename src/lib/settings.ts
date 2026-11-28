@@ -903,3 +903,9 @@ export const SETTING_IDENTITIES_ON = 'identities_on';
 export async function identitiesOn(): Promise<boolean> {
   return getSettingBool(SETTING_IDENTITIES_ON, false).catch(() => false);
 }
+
+/** روابط نص الإعلان قابلة للضغط (http/https فقط) — من الإدارة ← الإعدادات. مفعّل افتراضياً. */
+export const SETTING_AD_LINKS_ON = 'ad_links_on';
+export async function adLinksOn(): Promise<boolean> {
+  return getSettingBool(SETTING_AD_LINKS_ON, true).catch(() => true);
+}

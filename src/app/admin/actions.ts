@@ -1,6 +1,6 @@
 'use server';
 import { cleanDomainVerification } from '@/lib/domain-verification';
-import { SETTING_DOMAIN_VERIFICATION, SETTING_AD_MAX_IMAGES, SETTING_AD_REPEAT_GUARD, SETTING_IDENTITIES_ON, clampAdMaxImages } from '@/lib/settings';
+import { SETTING_DOMAIN_VERIFICATION, SETTING_AD_MAX_IMAGES, SETTING_AD_REPEAT_GUARD, SETTING_AD_LINKS_ON, SETTING_IDENTITIES_ON, clampAdMaxImages } from '@/lib/settings';
 import { AUDIT_UX_FLAGS, AUDIT_UX_TEXTS } from '@/lib/ux-settings';
 import { redirect } from 'next/navigation';
 import { headers } from 'next/headers';
@@ -786,6 +786,7 @@ export async function saveSettingsAction(formData: FormData) {
   await setSetting(SETTING_AD_DELETE_HOURS, String(delH));
   await setSetting(SETTING_MSG_DELETE_MINUTES, String(msgDelMin));
   await setSetting('max_profiles', String(Math.max(0, parseInt(String(formData.get('maxProfiles') || '0')) || 0)));
+  if (formData.has('adMaxImages')) await setSetting(SETTING_AD_LINKS_ON, formData.get('adLinksOn') !== null ? '1' : '0');
   if (formData.has('adMaxImages')) await setSetting(SETTING_AD_REPEAT_GUARD, formData.get('adRepeatGuard') !== null ? '1' : '0');
   if (formData.has('adMaxImages')) await setSetting(SETTING_AD_MAX_IMAGES, String(clampAdMaxImages(parseInt(String(formData.get('adMaxImages') || '4'), 10))));
   await setSetting('max_stores', String(Math.max(0, parseInt(String(formData.get('maxStores') || '0')) || 0)));

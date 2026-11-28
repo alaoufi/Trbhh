@@ -1,3 +1,4 @@
+import { adLinksOn } from '@/lib/settings';
 import Link from 'next/link';
 import { cookies } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
@@ -608,7 +609,7 @@ export default async function AdPage({ params, searchParams }: { params: Promise
         </div>}
         {ad.subcategoryName && <p className="mb-2 text-sm font-bold text-primary">{ad.subcategoryName}</p>}
         <AdCategorySummary fields={ad.categoryFields}/>
-        <ExpandableDetail text={ad.detail || ""} />
+        <ExpandableDetail text={ad.detail || ""} links={await adLinksOn()} />
       </div>
 
       {/* شراء مباشر — سلعة العضو الموثوق المعتمدة: الإجمالي شامل الشحن (يرى العميل الإجمالي فقط) */}

@@ -120,7 +120,7 @@ export function SiteMenu({ isAuthed, isAdmin, adminHrefs = [], dealsOn = false, 
                 يعرض صفات الحساب الحالي (عضو/متجر/إدارة) + التبديل للحسابات المرتبطة بنفس المالك. */}
             {isAuthed && (myStoreId > 0 || isAdmin || linkedAccounts.length > 1) && (
               <div className="mb-2 rounded-xl border-2 border-primary/20 bg-primary/5 p-2">
-                <div className="mb-1.5 px-1 text-[11px] font-extrabold text-primary">🎭 هوياتي</div>
+                <div className="mb-1.5 px-1 text-[11px] font-extrabold text-primary">حسابي ومتاجري</div>
                 {/* الحساب الحالي وصفاته — شارات فقط، بلا روابط مكرّرة مع القائمة (حسابي/لوحة الإدارة لهما مكانهما أدناه) */}
                 <div className="flex items-center justify-between gap-2 rounded-lg bg-background px-2 py-2">
                   <span className="flex min-w-0 items-center gap-2 text-sm font-bold text-foreground">
@@ -190,7 +190,7 @@ export function SiteMenu({ isAuthed, isAdmin, adminHrefs = [], dealsOn = false, 
             <Item href="/compare" icon={Scale} onClick={close}>مقارنة الإعلانات</Item>
             {isAuthed && (
               <Link href="/account/profiles" onClick={close} className="mb-1 flex items-center gap-3 rounded-lg border-2 border-violet-400/40 bg-violet-500/15 px-3 py-3 text-[15px] font-extrabold text-violet-700 hover:bg-violet-500/25">
-                <Users className="h-5 w-5 shrink-0" /> <span>الحسابات الموحدة</span>
+                <Users className="h-5 w-5 shrink-0" /> <span>حسابي ومتاجري</span>
               </Link>
             )}
             {isAdmin && (
@@ -216,7 +216,7 @@ export function SiteMenu({ isAuthed, isAdmin, adminHrefs = [], dealsOn = false, 
                 <Item href="/packages" icon={Crown} onClick={close}>الباقات المتاحة</Item>
                 <Item href="/account" icon={User} onClick={close}>لوحة حسابي</Item>
                 <Item href="/account/profile" icon={UserPen} onClick={close}>الملف الشخصي</Item>
-                <Item href="/account/profiles" icon={Users} onClick={close}>الحسابات الموحدة</Item>
+                <Item href="/account/profiles" icon={Users} onClick={close}>حسابي ومتاجري</Item>
                 <Item href="/account/verify" icon={ShieldCheck} onClick={close}>توثيق الحساب</Item>
                 <Item href="/messages" icon={Mail} onClick={close}>رسائلي</Item>
                 <Item href="/notifications" icon={Bell} onClick={close}>التنبيهات</Item>

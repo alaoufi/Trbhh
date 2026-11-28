@@ -1,3 +1,5 @@
+import { redirect } from 'next/navigation';
+import { identitiesOn } from '@/lib/settings';
 import Link from 'next/link';
 import { Users, Link2, Store, Shield, User, Info, Zap, BellRing, ArrowRightLeft, LogIn } from 'lucide-react';
 import { requireUser } from '@/lib/auth';
@@ -9,6 +11,7 @@ export const metadata = { title: 'هوياتي والحسابات المرتبط
 
 export default async function IdentitiesPage({ searchParams }: { searchParams?: Promise<{ linked?: string; unlinked?: string; saved?: string; error?: string; msg?: string }> }) {
   const session = await requireUser();
+  if (!(await identitiesOn())) redirect('/account/profiles'); // الميزة موقوفة
   const sp = searchParams ? await searchParams : {};
   const accounts = await linkedAccounts(session.uid).catch(() => []);
   const others = accounts.filter((a) => a.id !== session.uid);

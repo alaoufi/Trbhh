@@ -1,3 +1,4 @@
+import { identitiesOn } from '@/lib/settings';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { LayoutDashboard, Megaphone, Heart, User, LogOut, UserX, PlusCircle, Building2, ShieldCheck, Wallet, Users, MapPin } from 'lucide-react';
@@ -25,6 +26,9 @@ const navGroups = [
 export default async function AccountLayout({ children }: { children: React.ReactNode }) {
   const session = await getSession();
   if (!session) redirect('/login');
+  // الهويات موقوفة: لا رابط «هوياتي» ولا ذكر لها في عنوان المجموعة.
+  const idOn = await identitiesOn();
+  const groups = idOn ? navGroups : navGroups.map((g) => g.title === 'الحساب والهويات' ? { title: 'الحساب', items: g.items.filter((i) => i.href !== '/account/identities') } : g);
   return (
     <div className="grid min-w-0 gap-4 md:grid-cols-[220px_1fr]">
       <aside className="h-fit min-w-0 card-3d rounded-xl p-3">
@@ -39,7 +43,7 @@ export default async function AccountLayout({ children }: { children: React.Reac
           <Link href="/ads/new" className="flex shrink-0 items-center gap-2 whitespace-nowrap rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/90">
             <PlusCircle className="h-4 w-4" /> أضف إعلان
           </Link>
-          {navGroups.map((group) => (
+          {groups.map((group) => (
             <div key={group.title} className="flex shrink-0 items-center gap-1 md:flex-col md:items-stretch md:border-b md:border-primary/10 md:pb-2">
               <span className="shrink-0 rounded-full bg-primary/10 px-2 py-1 text-[10px] font-extrabold text-primary md:mr-1 md:bg-transparent md:px-1">{group.title}</span>
               {group.items.map(({ href, label, icon: Icon }) => (

@@ -95,6 +95,8 @@ async function ProfileBar({ uid }: { uid: number }) {
     linkedAccounts(uid).catch(() => []),
   ]);
   if (!active) return null;
+  // الهويات موقوفة ولا متجر ولا خيار آخر: لا داعي لشريط «أنت: …».
+  if (profiles.length <= 1 && linked.length <= 1 && !(await import('@/lib/settings').then((m) => m.identitiesOn()).catch(() => false))) return null;
   const toItem = (p: { id: number; name: string; type: 'personal' | 'store'; avatarUrl: string; color: string | null }) => ({ id: p.id, name: p.name, type: p.type, avatarUrl: p.avatarUrl, color: p.color });
   const linkedItems = linked.filter((a) => a.id !== uid).map((a) => ({ id: a.id, name: a.name, hasStore: a.hasStore, storeName: a.storeName }));
   return (

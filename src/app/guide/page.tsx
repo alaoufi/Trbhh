@@ -266,7 +266,9 @@ export default async function GuidePage() {
     getSetting('categories_v2_enabled', '0').catch(() => '0'),
     getSetting('categories_v2_label_section', CATEGORY_LABELS.section).catch(() => CATEGORY_LABELS.section),
   ]);
-  const sections: GuideSection[] = [...SECTIONS];
+  // قسم «هوياتي» يُعرض فقط إن كانت ميزة الهويات مفعّلة من الإدارة.
+  const idFeatureOn = await import('@/lib/settings').then((m) => m.identitiesOn()).catch(() => false);
+  const sections: GuideSection[] = SECTIONS.filter((s) => idFeatureOn || s.id !== 'identities');
   if (categoriesOn === '1') sections.push({
     id: 'category-fields', title: categoryTitle, icon: ShieldCheck, from: '#142b45', to: '#234768',
     goal: 'إكمال مواصفات الإعلان بحسب القسم المتاح عند الإضافة أو التعديل.',

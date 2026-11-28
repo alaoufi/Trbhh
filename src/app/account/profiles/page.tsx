@@ -20,7 +20,7 @@ import { getSettingNum } from '@/lib/settings';
 import { addProfileAction, updateProfileAction, deleteProfileAction, switchProfileAction, linkAccountAction, startLinkOtpAction, confirmLinkOtpAction, dismissProfilesIntroAction, startPrimaryVerifyAction, confirmPrimaryVerifyAction, subscribeIdentityAction } from './actions';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'الحسابات الموحدة — حسابات ومتاجر' };
+export const metadata = { title: 'حسابي ومتاجري' };
 
 const field = 'w-full rounded-lg border-2 border-primary/25 bg-white p-2 text-sm outline-none focus:ring-2 focus:ring-primary/40';
 const lbl = 'mb-1 block text-xs font-bold text-foreground/70';
@@ -99,11 +99,11 @@ export default async function ProfilesPage({ searchParams }: { searchParams: Pro
     <div className="space-y-5">
       <div className="flex items-center gap-2">
         <UserRound className="h-6 w-6 text-primary" />
-        <h1 className="text-xl font-bold text-primary">الحسابات الموحدة — دخول واحد لكل حساباتك</h1>
+        <h1 className="text-xl font-bold text-primary">{idOn ? 'الحسابات الموحدة — دخول واحد لكل حساباتك' : 'حسابي ومتاجري'}</h1>
       </div>
 
       {/* رسالة تعريفية موجزة — أول مرة فقط */}
-      {showIntro && (
+      {idOn && showIntro && (
         <div className="rounded-2xl border-2 border-primary/30 bg-primary/5 p-4">
           <div className="mb-1 flex items-center gap-2"><Sparkles className="h-5 w-5 text-primary" /><h2 className="text-sm font-extrabold text-primary">دخول واحد يدير كل حساباتك ومتاجرك</h2></div>
           <p className="text-xs leading-6 text-foreground/80">
@@ -177,7 +177,7 @@ export default async function ProfilesPage({ searchParams }: { searchParams: Pro
 
       {/* الهوية الفعّالة */}
       <div className="rounded-2xl border-2 p-4" style={{ borderColor: active.color || 'hsl(var(--primary))', background: `${active.color || '#3287da'}14` }}>
-        <div className="text-xs font-bold text-muted-foreground">الهوية الفعّالة الآن — تُعلن باسم:</div>
+        <div className="text-xs font-bold text-muted-foreground">{idOn ? 'الهوية الفعّالة الآن — تُعلن باسم:' : 'تنشر إعلاناتك الآن باسم:'}</div>
         <div className="mt-1 flex items-center gap-3">
           <span className="relative h-12 w-12 shrink-0 overflow-hidden rounded-full ring-2" style={{ '--tw-ring-color': active.color || '#3287da' } as React.CSSProperties}>
             <Image src={active.avatarUrl} alt={active.name} fill sizes="48px" className="object-cover" />
@@ -196,7 +196,7 @@ export default async function ProfilesPage({ searchParams }: { searchParams: Pro
 
       {/* قائمة الهويات */}
       <div className="space-y-3">
-        <h2 className="text-sm font-extrabold text-foreground/80">كل هوياتك ({profiles.length})</h2>
+        <h2 className="text-sm font-extrabold text-foreground/80">{idOn ? `كل هوياتك (${profiles.length})` : 'اسمك الظاهر في الإعلانات' + (profiles.length > 1 ? ' ومتاجرك' : '')}</h2>
         {profiles.map((p) => (
           <div key={p.id} id={`id-${p.id}`} className="card-3d rounded-xl p-3" style={{ borderInlineStart: `4px solid ${p.color || '#cbd5e1'}` }}>
             <div className="flex items-center gap-3">
@@ -229,7 +229,7 @@ export default async function ProfilesPage({ searchParams }: { searchParams: Pro
             {/* تعديل الهوية الشخصية (المتجر يُعدّل من إعدادات متجره) */}
             {p.type === 'personal' ? (
               <details className="mt-2">
-                <summary className="cursor-pointer text-xs font-bold text-primary"><Pencil className="mb-0.5 inline h-3 w-3" /> تعديل بيانات هذه الهوية</summary>
+                <summary className="cursor-pointer text-xs font-bold text-primary"><Pencil className="mb-0.5 inline h-3 w-3" /> {idOn ? 'تعديل بيانات هذه الهوية' : 'تعديل الاسم وبيانات التواصل'}</summary>
                 <div className="mt-3 rounded-lg border border-primary/15 bg-primary/5 p-3">
                   <ProfileForm p={p} activeId={active.id} />
                   {!p.isDefault && (

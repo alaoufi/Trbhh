@@ -33,7 +33,7 @@ export function ProfileSwitcher({ active, profiles, linked = [] }: { active: Ite
   // هوية واحدة فقط: المؤشّر رابط لصفحة «هوياتي» لإضافة هويات جديدة.
   if (!multi) {
     return (
-      <Link href="/account/profiles" className={btnCls} style={btnStyle} aria-label="الهوية الفعّالة — إدارة الهويات">
+      <Link href="/account/profiles" className={btnCls} style={btnStyle} aria-label="تنشر الآن باسم — حسابي ومتاجري">
         {icon}
         {kindBadge}
         <span className="truncate">أنت: {active.name}</span>
@@ -49,7 +49,7 @@ export function ProfileSwitcher({ active, profiles, linked = [] }: { active: Ite
         onClick={() => setOpen((v) => !v)}
         className={btnCls}
         style={btnStyle}
-        aria-label="الهوية الفعّالة"
+        aria-label="تنشر الآن باسم"
       >
         {icon}
         {kindBadge}
@@ -61,7 +61,7 @@ export function ProfileSwitcher({ active, profiles, linked = [] }: { active: Ite
         <>
           <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
           <div className="absolute right-0 z-50 mt-1 w-64 overflow-hidden rounded-xl border bg-white shadow-xl">
-            <div className="border-b px-3 py-2 text-[11px] font-bold text-muted-foreground">اختر الهوية التي تُعلن باسمها:</div>
+            <div className="border-b px-3 py-2 text-[11px] font-bold text-muted-foreground">اختر الاسم الذي تنشر به:</div>
             <div className="max-h-72 overflow-y-auto">
               {(['personal', 'store'] as const).map((grp) => {
                 const items = profiles.filter((p) => p.type === grp);
@@ -120,7 +120,7 @@ export function ProfileSwitcher({ active, profiles, linked = [] }: { active: Ite
               </div>
             )}
             <Link href="/account/profiles" onClick={() => setOpen(false)} className="flex items-center gap-1.5 border-t bg-primary/5 px-3 py-2 text-xs font-bold text-primary hover:bg-primary/10">
-              <Settings2 className="h-3.5 w-3.5" /> إدارة الهويات والحسابات
+              <Settings2 className="h-3.5 w-3.5" /> حسابي ومتاجري
             </Link>
           </div>
         </>

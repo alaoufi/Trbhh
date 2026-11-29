@@ -31,7 +31,9 @@ export function SealReposition() {
       if (!isMobile()) return;
       // صفحة الإعلان فيها شريط «واتساب / اتصال» ثابت فوق شريط التنقل: الختم يُرفع فوقه حتى لا يغطي زر الاتصال.
       const bar = document.querySelector<HTMLElement>('[aria-label="التواصل مع المعلن"]');
-      const barTop = bar && bar.offsetParent !== null ? bar.getBoundingClientRect().top : 0;
+      // الشريط position:fixed فـoffsetParent له null دائماً؛ الظهور يُعرف من أبعاده الفعلية.
+      const barRect = bar ? bar.getBoundingClientRect() : null;
+      const barTop = barRect && barRect.height > 0 ? barRect.top : 0;
       const bottom = barTop > 0 && barTop < window.innerHeight ? `${Math.round(window.innerHeight - barTop + 8)}px` : MOBILE_BOTTOM;
       for (const el of sealEls()) {
         // ثبّت العنصر نفسه إن كان fixed، وإلا فأقرب سلف fixed.

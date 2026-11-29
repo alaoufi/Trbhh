@@ -1,5 +1,5 @@
 import { cleanDomainVerification } from '@/lib/domain-verification';
-import { getSetting as getSettingRaw, SETTING_DOMAIN_VERIFICATION, getAdMaxImages, adRepeatGuardOn, adLinksOn, identitiesOn } from '@/lib/settings';
+import { getSetting as getSettingRaw, SETTING_DOMAIN_VERIFICATION, getAdMaxImages, adRepeatGuardOn, adLinksOn, uiMotionOn, identitiesOn } from '@/lib/settings';
 import { apnsConfigured } from '@/lib/apns';
 import { AccessPage } from '@/components/access-boundary';
 import { AccessBoundary } from '@/components/access-boundary';
@@ -39,6 +39,7 @@ export default async function AdminSettings({ searchParams }: { searchParams: Pr
   const adMaxImages = await getAdMaxImages();
   const repeatGuardOn = await adRepeatGuardOn();
   const linksOn = await adLinksOn();
+  const motionOn = await uiMotionOn();
   const idFeatureOn = await identitiesOn();
   const domainVerification = cleanDomainVerification(await getSettingRaw(SETTING_DOMAIN_VERIFICATION, ''));
   return (
@@ -76,6 +77,10 @@ export default async function AdminSettings({ searchParams }: { searchParams: Pr
           <span className="text-sm font-medium">الحد الأقصى لعدد الهويات الشخصية للعضو</span>
           <input name="maxProfiles" type="number" min={0} defaultValue={maxProfiles} className="h-11 w-full rounded-lg border border-primary/30 bg-white px-3 text-sm outline-none focus:ring-2 focus:ring-primary/40" />
           <span className="block text-xs text-muted-foreground">كم هوية شخصية للنشر يستطيع العضو إنشاءها (عدا المتاجر). 0 = بلا حد.</span>
+        </label>
+        <label className="flex items-start gap-2 text-sm">
+          <input type="checkbox" name="uiMotionOn" defaultChecked={motionOn} className="mt-0.5 h-4 w-4 accent-primary" />
+          <span><b>حركة دخول البطاقات في الرئيسية</b> — بطاقات الإعلانات تظهر بحركة صعود خفيفة عند التمرير. لا تؤثر على السرعة (بلا مكتبات)، ولا تعمل لمن ضبط جهازه على تقليل الحركة.</span>
         </label>
         <label className="flex items-start gap-2 text-sm">
           <input type="checkbox" name="adLinksOn" defaultChecked={linksOn} className="mt-0.5 h-4 w-4 accent-primary" />

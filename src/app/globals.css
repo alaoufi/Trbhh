@@ -531,3 +531,17 @@ button:active { }
 @media (prefers-reduced-motion: reduce) {
   .commerce-scope * { animation: none !important; transition: none !important; }
 }
+
+/* ===== حركة دخول البطاقات عند التمرير (CSS فقط، بلا مكتبة ولا سكربت) =====
+   تعمل حيث يدعم المتصفح animation-timeline، وحين لا يطلب المستخدم تقليل الحركة، وحين تفعّلها
+   الإدارة (data-ui-motion="on"). البطاقات الظاهرة عند فتح الصفحة لا تتحرك. */
+@keyframes card-rise { from { opacity: 0; transform: translateY(14px) scale(0.98); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    [data-ui-motion='on'] .marketplace-card {
+      animation: card-rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 55%;
+    }
+  }
+}

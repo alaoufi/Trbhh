@@ -157,7 +157,7 @@ export default async function HomePage({ searchParams }: { searchParams?: Promis
   const heroSlides = nationalDayActive ? nationalDayHeroSlides() : marketplaceHeroSlides;
 
   return (
-    <div className="commerce-scope public-marketplace-home space-y-7 sm:space-y-10" data-home-version="marketplace-v2" data-home-campaign={nationalDayActive ? 'saudi-national-day-2026' : undefined}>
+    <div className="commerce-scope public-marketplace-home space-y-7 sm:space-y-10" data-home-version="marketplace-v2" data-ui-motion={(await import('@/lib/settings').then((m) => m.uiMotionOn()).catch(() => true)) ? 'on' : undefined} data-home-campaign={nationalDayActive ? 'saudi-national-day-2026' : undefined}>
       {nationalDayActive && <NationalDayEntry active />}
       {/* ✅ تأكيد نشر الإعلان — يظهر بعد النشر الناجح والتحويل للرئيسية */}
       {sp.published && (

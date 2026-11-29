@@ -909,3 +909,9 @@ export const SETTING_AD_LINKS_ON = 'ad_links_on';
 export async function adLinksOn(): Promise<boolean> {
   return getSettingBool(SETTING_AD_LINKS_ON, true).catch(() => true);
 }
+
+/** حركة دخول البطاقات عند التمرير في الرئيسية والبحث — من الإدارة ← الإعدادات. مفعّلة افتراضياً. */
+export const SETTING_UI_MOTION_ON = 'ui_motion_on';
+export async function uiMotionOn(): Promise<boolean> {
+  return getSettingBool(SETTING_UI_MOTION_ON, true).catch(() => true);
+}

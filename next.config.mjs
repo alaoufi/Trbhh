@@ -1,5 +1,5 @@
 /** @type {import('next').NextConfig} */
-const mediaHost = (process.env.NEXT_PUBLIC_MEDIA_BASE || 'https://trbhh.com')
+const mediaHost = (process.env.NEXT_PUBLIC_MEDIA_BASE || 'https://trbhh.sa')
   .replace(/^https?:\/\//, '')
   .replace(/\/$/, '');
 
@@ -92,6 +92,7 @@ const nextConfig = {
     // the whole page (ad detail, home, store cards) even though the ad was saved.
     remotePatterns: [
       { protocol: 'https', hostname: mediaHost },
+      { protocol: 'https', hostname: 'trbhh.sa' },
       { protocol: 'https', hostname: 'trbhh.com' },
       { protocol: 'https', hostname: '**' },
       { protocol: 'http', hostname: '**' },

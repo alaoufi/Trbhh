@@ -3,8 +3,12 @@ import { prisma } from './prisma';
 import { ensureSchema } from '@/data/schema-sync';
 import { getSetting, getSettingBool, setSetting } from './settings';
 import { sendApnsToUser } from './apns';
+import { primaryOrigin } from './public-origin';
 
 const ensure = ensureSchema;
+
+/** جهة الاتصال في VAPID: رابط الموقع المعتمد (لا بريد على أي من النطاقين). */
+const VAPID_SUBJECT = primaryOrigin;
 
 /** مفتاح تفعيل التنبيهات الفورية — من لوحة التحكم ← الإعدادات. */
 export const SETTING_PUSH_ON = 'push_on';
@@ -78,7 +82,7 @@ async function sendTestWebPush(userId: number): Promise<{ enabled: boolean; subs
   try {
     const webpush = (await import('web-push')).default;
     const { publicKey, privateKey } = await getVapid();
-    webpush.setVapidDetails('mailto:admin@trbhh.com', publicKey, privateKey);
+    webpush.setVapidDetails(VAPID_SUBJECT, publicKey, privateKey);
     const data = JSON.stringify({ title: 'تجربة تنبيه ✓', body: 'التنبيهات الفورية تعمل على هذا الجهاز.', url: '/notifications' });
     let sent = 0, failed = 0;
     await Promise.all(subs.map(async (s) => {
@@ -108,7 +112,7 @@ export async function sendPushToUser(userId: number, payload: { title: string; b
     if (!subs.length) return;
     const webpush = (await import('web-push')).default;
     const { publicKey, privateKey } = await getVapid();
-    webpush.setVapidDetails('mailto:admin@trbhh.com', publicKey, privateKey);
+    webpush.setVapidDetails(VAPID_SUBJECT, publicKey, privateKey);
     const data = JSON.stringify({ title: payload.title.slice(0, 80), body: payload.body.slice(0, 160), url: payload.url || '/' });
     await Promise.all(subs.map(async (s) => {
       try {

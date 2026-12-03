@@ -50,7 +50,7 @@ export default function Error({ error, reset }: { error: Error & { digest?: stri
               <Home className="h-4 w-4" /> الرئيسية
             </Link>
           </div>
-          <p className="pt-2 text-[11px] text-slate-400">منصة تربح · trbhh.com</p>
+          <p className="pt-2 text-[11px] text-slate-400">منصة تربح · trbhh.sa</p>
         </div>
       </div>
     </div>

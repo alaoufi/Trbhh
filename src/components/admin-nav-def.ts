@@ -103,6 +103,7 @@ items.push(
  { href: '/admin/suppliers/catalog', label: 'كتالوج الموردين', icon: Store, perm: 'suppliers' },
  { href: '/admin/suppliers/cj/browse', label: 'منتجات CJ — الاستيراد والمعالجة', icon: Store, perm: 'commerce', description: 'تصفّح واستيراد منتجات CJ، المعالجة الشاملة (ترجمة/صور/شحن)، والسلع المستوردة', keywords: ['CJ', 'سي جيه', 'استيراد', 'معالجة شاملة', 'دروبشيبينغ', 'مورد صيني'] },
  { href: '/admin/suppliers/integrations', label: 'ربط المتاجر والمزامنة', icon: LinkIcon, perm: 'suppliers' },
+ { href: '/admin/domain-verification', label: 'إثبات ملكية النطاق', icon: ShieldCheck, perm: 'users', description: 'رمز Meta Tag للمركز السعودي للأعمال يظهر في رأس كل الصفحات', keywords: ['نطاق','ملكية','توثيق','meta','domain','المركز السعودي للأعمال'] },
  { href: '/admin/shipping', label: 'الشحن والتتبع', icon: Store, perm: 'commerce' },
  { href: '/admin/ratings', label: 'تقييمات المنصة', icon: MessagesSquare, perm: null },
 );

@@ -52,7 +52,7 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
                   <Home size={16} /> الرئيسية
                 </a>
               </div>
-              <p style={{ margin: 0, paddingTop: 8, fontSize: 11, color: '#94a3b8' }}>منصة تربح · trbhh.com</p>
+              <p style={{ margin: 0, paddingTop: 8, fontSize: 11, color: '#94a3b8' }}>منصة تربح · trbhh.sa</p>
             </div>
           </div>
         </div>

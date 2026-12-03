@@ -992,6 +992,7 @@ async function run(): Promise<void> {
   await backfillAccountDeletedAction();
   await backfillLegacyReceiptHashes();
   await backfillLegacyNotificationReadAt();
+  await backfillDomainVerificationAccess();
   await widenCjHighlightLabel();
   await normalizeAdStoreOnly();
   await seedCjSupplier();
@@ -1107,6 +1108,23 @@ async function backfillLegacyNotificationReadAt(): Promise<void> {
     `UPDATE notfications SET read_at = COALESCE(created_at, UTC_TIMESTAMP()) WHERE read_at IS NULL AND (created_at IS NULL OR created_at < UTC_TIMESTAMP() - INTERVAL 2 DAY)`,
   ).catch(() => {});
   await prisma.site_settings.upsert({ where: { k: 'notif_readat_backfilled' }, create: { k: 'notif_readat_backfilled', v: '1' }, update: { v: '1' } }).catch(() => {});
+}
+
+/** ترقيع لمرة واحدة: رمز إثبات ملكية النطاق كان حقلاً داخل «الإعدادات» ثم صار صفحة بصلاحية
+ *  مستقلة (domain_verification). كل دور كان يملك صلاحية الإعدادات يأخذ ما يقابلها حتى لا
+ *  يفقد أحد ما كان بيده. العلامة تُحفظ بعد النجاح فقط، فسحب الصلاحية لاحقاً من الإدارة يبقى. */
+async function backfillDomainVerificationAccess(): Promise<void> {
+  const flag = 'access_domain_verification_backfilled';
+  try {
+    if (await prisma.site_settings.findUnique({ where: { k: flag } })) return;
+    for (const action of ['view', 'manage_settings']) {
+      await prisma.$executeRawUnsafe(
+        `INSERT IGNORE INTO access_role_permissions(role_id,permission) SELECT role_id, ? FROM access_role_permissions WHERE BINARY permission = ?`,
+        `domain_verification:${action}`, `settings:${action}`,
+      );
+    }
+    await prisma.site_settings.upsert({ where: { k: flag }, create: { k: flag, v: '1' }, update: { v: '1' } });
+  } catch { /* جداول الصلاحيات لم تُهيَّأ بعد: يُعاد عند الإقلاع القادم */ }
 }
 
 /** Idempotent schema sync — shared promise so concurrent callers run it once. */

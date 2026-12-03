@@ -28,7 +28,7 @@ export default function NotFound() {
               <Search className="h-4 w-4" /> البحث في الإعلانات
             </Link>
           </div>
-          <p className="pt-2 text-[11px] text-slate-400">منصة تربح · trbhh.com</p>
+          <p className="pt-2 text-[11px] text-slate-400">منصة تربح · trbhh.sa</p>
         </div>
       </div>
     </div>

@@ -66,7 +66,7 @@ export function ShareCardButton({ data, className, label, primary }: { data: Sha
       ctx.fillText('تربح', W - 48, 90);
       ctx.font = 'bold 30px Cairo, Tahoma, sans-serif';
       ctx.textAlign = 'left';
-      ctx.fillText('trbhh.com', 48, 88);
+      ctx.fillText('trbhh.sa', 48, 88);
 
       // صورة الإعلان
       const imgTop = 140, imgH = 640;

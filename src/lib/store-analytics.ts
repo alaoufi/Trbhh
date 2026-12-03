@@ -27,7 +27,7 @@ export function classifySource(referer: string | null | undefined, selfHost: str
   try { host = new URL(r).hostname; } catch { host = ''; }
   if (!host) return 'direct';
   const base = selfHost.replace(/^www\./, '').toLowerCase();
-  if (host === base || host.endsWith(`.${base}`)) return 'internal'; // trbhh.com or *.trbhh.com
+  if (host === base || host.endsWith(`.${base}`)) return 'internal'; // trbhh.sa or *.trbhh.sa
   if (/(google|bing|yahoo|duckduckgo|yandex|baidu)\./.test(host)) return 'search';
   if (/(whatsapp|wa\.me)/.test(host)) return 'whatsapp';
   if (/(facebook|fb\.|instagram|twitter|x\.com|t\.co|snapchat|tiktok|telegram|t\.me|youtube|linkedin)/.test(host)) return 'social';

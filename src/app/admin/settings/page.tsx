@@ -1,5 +1,4 @@
-import { cleanDomainVerification } from '@/lib/domain-verification';
-import { getSetting as getSettingRaw, SETTING_DOMAIN_VERIFICATION, getAdMaxImages, adRepeatGuardOn, adLinksOn, uiMotionOn, identitiesOn } from '@/lib/settings';
+import { getSetting as getSettingRaw, getAdMaxImages, adRepeatGuardOn, adLinksOn, uiMotionOn, identitiesOn } from '@/lib/settings';
 import { apnsConfigured } from '@/lib/apns';
 import { AccessPage } from '@/components/access-boundary';
 import { AccessBoundary } from '@/components/access-boundary';
@@ -41,7 +40,6 @@ export default async function AdminSettings({ searchParams }: { searchParams: Pr
   const linksOn = await adLinksOn();
   const motionOn = await uiMotionOn();
   const idFeatureOn = await identitiesOn();
-  const domainVerification = cleanDomainVerification(await getSettingRaw(SETTING_DOMAIN_VERIFICATION, ''));
   return (
     <div className="max-w-lg space-y-4">
       <div className="flex items-center gap-2">
@@ -168,10 +166,7 @@ export default async function AdminSettings({ searchParams }: { searchParams: Pr
               <input type="checkbox" name="pushOn" defaultChecked={pushOn} className="mt-0.5 h-4 w-4 accent-primary" />
               <span><b>التنبيهات الفورية (Push)</b> — تصل الأعضاء على أجهزتهم فور وصول رسالة أو قرار توثيق/شحن. عند التفعيل تظهر بطاقة «التنبيهات الفورية» في لوحة كل عضو ليفعّلها على جهازه. تشمل المتصفح وتطبيق iPhone (تصل والتطبيق مغلق){apnsReady ? '' : ' — إشعارات iPhone تنتظر ضبط مفتاح Apple على الخادم'}.</span>
             </label>
-            <label className="block space-y-1 text-sm">
-              <span><b>رمز إثبات ملكية النطاق</b> (المركز السعودي للأعمال، طريقة Meta Tag) — الصق الرمز أو الوسم كاملاً. يظهر في رأس كل الصفحات فور الحفظ، واتركه فارغاً لإزالته.</span>
-              <input type="text" name="domainVerification" defaultValue={domainVerification} dir="ltr" maxLength={300} className="w-full rounded-lg border px-3 py-2 text-sm" placeholder="VERIFICATION_CODE" />
-            </label>
+            <p className="text-sm"><b>رمز إثبات ملكية النطاق</b> — انتقل إلى صفحته المستقلة: <Link href="/admin/domain-verification" className="font-bold text-primary underline">إثبات ملكية النطاق</Link>.</p>
             <label className="flex items-start gap-2 text-sm">
               <input type="checkbox" name="searchSuggestOn" defaultChecked={suggestOn} className="mt-0.5 h-4 w-4 accent-primary" />
               <span><b>اقتراحات البحث</b> — عناوين مطابقة تظهر أثناء كتابة الزائر في صفحة البحث.</span>

@@ -16,7 +16,7 @@ vi.mock('@/lib/access-control/guards', () => ({
   }),
 }));
 vi.mock('@/lib/settings', () => ({
-  SETTING_DOMAIN_VERIFICATION: 'domain_verification_code',
+  SETTING_DOMAIN_VERIFICATION: 'verify:domain',
   getSetting: vi.fn(async (k: string, f = '') => h.store.get(k) ?? f),
   setSetting: vi.fn(async (k: string, v: string) => { h.store.set(k, v); }),
 }));
@@ -31,7 +31,7 @@ async function save(code: string): Promise<string> {
   try { await saveDomainVerificationAction(f); } catch (e) { if (e instanceof Redirect) return e.url; throw e; }
   return '';
 }
-const KEY = 'domain_verification_code';
+const KEY = 'verify:domain';
 
 describe('صفحة إثبات ملكية النطاق في الإدارة', () => {
   beforeEach(() => { h.store.clear(); h.logs.length = 0; h.allowed = true; });

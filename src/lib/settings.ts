@@ -877,7 +877,7 @@ export async function getAuditUxSettings() {
 }
 
 /** رمز إثبات ملكية النطاق لدى المركز السعودي للأعمال — يظهر وسماً في <head> كل الصفحات. */
-export const SETTING_DOMAIN_VERIFICATION = 'domain_verification_code';
+export const SETTING_DOMAIN_VERIFICATION = 'verify:domain'; // مفتاح جديد: القديم domain_verification_code كان يُحفظ فارغاً مع كل حفظ للإعدادات
 
 /** أقصى عدد صور للإعلان الواحد (من الإدارة ← الإعدادات). الافتراضي 4، والمدى 1 إلى 10. */
 export const SETTING_AD_MAX_IMAGES = 'ad_max_images';

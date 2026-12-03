@@ -2,7 +2,7 @@ import { BadgeCheck, Check, ExternalLink } from 'lucide-react';
 import { requireAdminPage } from '@/lib/access-control/guards';
 import { AccessBoundary } from '@/components/access-boundary';
 import { getSetting, SETTING_DOMAIN_VERIFICATION } from '@/lib/settings';
-import { cleanDomainVerification, domainVerificationTag, DOMAIN_VERIFICATION_ERROR } from '@/lib/domain-verification';
+import { cleanDomainVerification, DOMAIN_VERIFICATION_DEFAULT, domainVerificationTag, DOMAIN_VERIFICATION_ERROR } from '@/lib/domain-verification';
 import { primaryOrigin } from '@/lib/public-origin';
 import { saveDomainVerificationAction } from './actions';
 
@@ -12,7 +12,7 @@ export const metadata = { title: 'إثبات ملكية النطاق' };
 export default async function DomainVerificationPage({ searchParams }: { searchParams: Promise<{ saved?: string; error?: string }> }) {
   await requireAdminPage('/admin/domain-verification');
   const { saved, error } = await searchParams;
-  const code = cleanDomainVerification(await getSetting(SETTING_DOMAIN_VERIFICATION, ''));
+  const code = cleanDomainVerification(await getSetting(SETTING_DOMAIN_VERIFICATION, DOMAIN_VERIFICATION_DEFAULT));
   const tag = domainVerificationTag(code);
   const host = primaryOrigin.replace(/^https?:\/\//, '');
 

@@ -12,7 +12,7 @@ import { releaseVersion } from '@/lib/release-version';
 import { GeoPrompt } from '@/components/geo-prompt';
 import { ForceUpdateGate } from '@/components/force-update-gate';
 import { IosPushBridge } from '@/components/ios-push-bridge';
-import { cleanDomainVerification } from '@/lib/domain-verification';
+import { cleanDomainVerification, DOMAIN_VERIFICATION_DEFAULT } from '@/lib/domain-verification';
 import { InstallPrompt } from '@/components/install-prompt';
 import { ClassifiedSplash } from '@/components/classified-splash';
 import { getSplashClassifieds } from '@/lib/classified';
@@ -34,8 +34,8 @@ export async function generateMetadata(): Promise<Metadata> {
     import('@/lib/settings').then((m) => m.getSetting(m.SETTING_SITE_SHARE_TITLE, `${SITE.name} | ${SITE.tagline}`)),
     import('@/lib/settings').then((m) => m.getSetting(m.SETTING_SITE_SHARE_DESC, SITE.description)),
     // رمز إثبات ملكية النطاق (المركز السعودي للأعمال) — من الإدارة ← الإعدادات. فارغ = لا وسم.
-    import('@/lib/settings').then((m) => m.getSetting(m.SETTING_DOMAIN_VERIFICATION, '')).then((v) => cleanDomainVerification(v)),
-  ]).catch(() => [`${SITE.name} | ${SITE.tagline}`, SITE.description, '']);
+    import('@/lib/settings').then((m) => m.getSetting(m.SETTING_DOMAIN_VERIFICATION, DOMAIN_VERIFICATION_DEFAULT)).then((v) => cleanDomainVerification(v)),
+  ]).catch(() => [`${SITE.name} | ${SITE.tagline}`, SITE.description, DOMAIN_VERIFICATION_DEFAULT]);
   return {
     metadataBase: new URL(primaryOrigin),
     alternates: { canonical: '/' },

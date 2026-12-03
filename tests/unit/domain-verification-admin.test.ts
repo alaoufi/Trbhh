@@ -23,6 +23,7 @@ vi.mock('@/lib/settings', () => ({
 vi.mock('@/lib/audit', () => ({ logAdmin: vi.fn(async (...a: unknown[]) => { h.logs.push(a.map(String)); }) }));
 
 import { saveDomainVerificationAction } from '@/app/admin/domain-verification/actions';
+import { DOMAIN_VERIFICATION_DEFAULT, parseDomainVerification } from '@/lib/domain-verification';
 import { canAccessPage, permissionKeySet, MODULES, DEFAULT_ROLES } from '@/lib/access-control/catalog';
 
 async function save(code: string): Promise<string> {
@@ -44,7 +45,7 @@ describe('صفحة إثبات ملكية النطاق في الإدارة', () =
   it('يحفظ الرمز المستخرج من الوسم ويسجّل العملية', async () => {
     expect(await save('<meta name="domain-verification" content="abc123-XYZ">')).toBe('/admin/domain-verification?saved=1');
     expect(h.store.get(KEY)).toBe('abc123-XYZ');
-    expect(h.logs).toEqual([['7', 'رمز إثبات ملكية النطاق', 'حفظ', 'الرمز: abc123-XYZ']]);
+    expect(h.logs).toEqual([['7', 'رمز إثبات ملكية النطاق', 'حفظ', `الرمز: abc123-XYZ (السابق: ${DOMAIN_VERIFICATION_DEFAULT})`]]);
   });
   it('الرمز غير الصالح يُرفض ويبقى المحفوظ كما هو', async () => {
     h.store.set(KEY, 'abc123-XYZ');
@@ -57,6 +58,9 @@ describe('صفحة إثبات ملكية النطاق في الإدارة', () =
     expect(await save('  ')).toBe('/admin/domain-verification?saved=deleted');
     expect(h.store.get(KEY)).toBe('');
     expect(h.logs).toEqual([['7', 'رمز إثبات ملكية النطاق', 'حذف', 'حُذف الرمز: abc123-XYZ']]);
+  });
+  it('الرمز الثابت صالح', () => {
+    expect(parseDomainVerification(DOMAIN_VERIFICATION_DEFAULT)).toEqual({ ok: true, code: DOMAIN_VERIFICATION_DEFAULT });
   });
   it('الصلاحية مستقلة ومسجلة في الكتالوج', () => {
     expect(permissionKeySet.has('domain_verification:view')).toBe(true);

@@ -4,6 +4,8 @@
  * فلا يدخل نص الإدارة وسوماً في رأس الصفحة.
  */
 export const DOMAIN_VERIFICATION_ERROR = 'الرمز غير صالح: الصق الرمز أو الوسم كما يظهر في منصة المركز السعودي للأعمال';
+/** رمز trbhh.sa الثابت: يُستعمل ما دام المشرف لم يحفظ رمزاً آخر أو يحذفه من الصفحة. الرمز عام. */
+export const DOMAIN_VERIFICATION_DEFAULT = '53f6f64f1f8c447326d808ed4d9b458bca1926930ff2e6c9579962061547ae0f';
 export const DOMAIN_VERIFICATION_LOG = 'رمز إثبات ملكية النطاق';
 
 export type DomainVerificationInput = { ok: true; code: string } | { ok: false; error: string };

@@ -6,7 +6,9 @@ name: الفحص الأمني
 on:
   push:
     branches: [claude/hostinger-vps-project-amw8vb]
+    paths-ignore: ['**.md', 'docs/**']
   pull_request:
+    paths-ignore: ['**.md', 'docs/**']
   workflow_dispatch:
   # يستدعيه سير النشر (deploy-edge.yml): لا تُنشر حفظة فشلت في البوابة الأمنية.
   workflow_call:

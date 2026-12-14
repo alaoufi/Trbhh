@@ -2,8 +2,12 @@ name: Verify baseline database upgrade preserves data
 on:
   push:
     branches: [codex/trbhh-audit-fixes-20260910, codex/finance-tax-audit-20260922, codex/finance-issuance-completion-20260924, codex/cj-storefront-trial-20260924, codex/cj-completion-20261013, claude/hostinger-vps-project-amw8vb]
+    paths-ignore: ['**.md', 'docs/**']
 permissions:
   contents: read
+concurrency:
+  group: upgrade-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   upgrade:
     runs-on: ubuntu-latest

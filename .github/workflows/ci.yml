@@ -1,11 +1,20 @@
 name: CI
 
 on:
+  # مرة واحدة لكل نسخة: الدفع على فرع التطوير، وطلبات الدمج لباقي الفروع (لا تشغيل مزدوج).
+  # تغييرات المستندات وحدها لا تشغّل الفحوص.
   push:
-    branches: ['**']
+    branches: [claude/hostinger-vps-project-amw8vb]
+    paths-ignore: ['**.md', 'docs/**']
   pull_request:
+    paths-ignore: ['**.md', 'docs/**']
   # يستدعيه سير النشر (deploy-edge.yml): لا تُنشر حفظة لم تجتز هذه الفحوص نفسها.
   workflow_call:
+
+# نسخة أحدث على الفرع نفسه تلغي فحص النسخة الأقدم.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   quality:

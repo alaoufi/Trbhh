@@ -11,7 +11,7 @@ import { watermarkImage, type WatermarkOptions } from '@/lib/watermark';
 import { logClientError } from '@/lib/error-log';
 import { aHash, hashSimilarity } from '@/lib/phash';
 import { bumpDupAttempts, banUserFor, DUP_LIMIT, handleProhibited, checkFlood, logMod, isUserBanned, notifyModBlock } from '@/lib/moderation';
-import { canRepeatOwnAdWithPackage, getUserPackage, countAdsToday, lastAdAt, applyFeaturedToNewAd, logAdPublish } from '@/lib/packages';
+import { canRepeatOwnAdWithPackage, getPostingAccess, getUserPackage, countAdsToday, lastAdAt, applyFeaturedToNewAd, logAdPublish } from '@/lib/packages';
 import { getMemberWindows, withinWindow, getSettingBool, SETTING_ADS_APPROVAL, getDupThresholds, getStrikeBanDays } from '@/lib/settings';
 import { bustAdCaches } from '@/lib/data';
 import { setAdMedia } from '@/lib/ad-media';
@@ -300,6 +300,20 @@ async function createAdInner(formData: FormData) {
   // حاجز إغراق صلب لكل الأعضاء (فوق حدود الباقة): يمنع النشر المتسارع
   const flood = await checkFlood(session.uid);
   if (flood.blocked) redirect(`/ads/new?error=flood&wait=${flood.waitSec}`);
+
+  // لا نشر في تربح بلا باقة: اشتراك سارٍ، أو الباقة المجانية إن فعّلتها الإدارة (عدد إعلانات كل عدد أيام).
+  // النشر داخل المتجر يحكمه اشتراك المتجر لا هذه القاعدة.
+  if (dest !== 'store') {
+    const access = await getPostingAccess(session.uid);
+    if (access.kind === 'needsub') {
+      await logMod(session.uid, { kind: 'limit', action: 'blocked', snippet: `نشر بلا اشتراك والباقة المجانية غير مفعّلة — العنوان: ${title.slice(0, 60)}` });
+      redirect('/ads/new?error=needsub');
+    }
+    if (access.kind === 'free' && access.remaining === 0) {
+      await logMod(session.uid, { kind: 'limit', action: 'blocked', snippet: `استنفد الباقة المجانية (${access.plan.ads} كل ${access.plan.days} يوم) — العنوان: ${title.slice(0, 60)}` });
+      redirect('/ads/new?error=freelimit');
+    }
+  }
 
   // حدود الباقة: عدد الإعلانات باليوم والفارق الزمني بين إعلان وآخر — لا تُتجاوَز إطلاقاً
   const pkg = await getUserPackage(session.uid);

@@ -1,6 +1,7 @@
 import 'server-only';
 import { prisma } from './prisma';
 import { ensureSchema } from '@/data/schema-sync';
+import { getSetting, setSetting } from './settings';
 
 export type Tier = 'gold' | 'silver' | '';
 
@@ -147,8 +148,53 @@ export async function getDefaultPackage(): Promise<Package> {
   return list.find((p) => p.isDefault) || list.find((p) => p.price === 0) || FREE_FALLBACK;
 }
 
-/** The effective package for a member (their subscription, else the free default). */
-export async function getUserPackage(userId: number): Promise<Package> {
+/* ───────── الباقة المجانية الافتراضية (لمن لا اشتراك له) ─────────
+ * تُضبط من الإدارة ← الباقات: مفعّلة/غير مفعّلة، و«عدد» إعلانات كل «عدد» أيام.
+ * غير مفعّلة = لا نشر في تربح إلا باشتراك في باقة مدفوعة. */
+export const SETTING_FREE_PLAN_ON = 'free_plan_on';
+export const SETTING_FREE_PLAN_ADS = 'free_plan_ads';
+export const SETTING_FREE_PLAN_DAYS = 'free_plan_days';
+export type FreePlan = { on: boolean; ads: number; days: number };
+export const FREE_PLAN_DEFAULT: FreePlan = { on: true, ads: 1, days: 2 };
+
+export function clampFreePlan(on: boolean, ads: unknown, days: unknown): FreePlan {
+  const n = (v: unknown, d: number, max: number) => { const x = Math.floor(Number(v)); return Number.isFinite(x) && x >= 1 ? Math.min(max, x) : d; };
+  return { on, ads: n(ads, FREE_PLAN_DEFAULT.ads, 1000), days: n(days, FREE_PLAN_DEFAULT.days, 365) };
+}
+
+export async function getFreePlan(): Promise<FreePlan> {
+  const [on, ads, days] = await Promise.all([
+    getSetting(SETTING_FREE_PLAN_ON, FREE_PLAN_DEFAULT.on ? '1' : '0'),
+    getSetting(SETTING_FREE_PLAN_ADS, String(FREE_PLAN_DEFAULT.ads)),
+    getSetting(SETTING_FREE_PLAN_DAYS, String(FREE_PLAN_DEFAULT.days)),
+  ]);
+  return clampFreePlan(on === '1', ads, days);
+}
+
+export async function saveFreePlan(plan: FreePlan): Promise<void> {
+  const p = clampFreePlan(plan.on, plan.ads, plan.days);
+  await setSetting(SETTING_FREE_PLAN_ON, p.on ? '1' : '0');
+  await setSetting(SETTING_FREE_PLAN_ADS, String(p.ads));
+  await setSetting(SETTING_FREE_PLAN_DAYS, String(p.days));
+}
+
+/** نص القاعدة كما يُعرض للعضو: «إعلان واحد كل يومين (48 ساعة)». */
+export function freePlanLabel(plan: Pick<FreePlan, 'ads' | 'days'>): string {
+  const ads = plan.ads === 1 ? 'إعلان واحد' : plan.ads === 2 ? 'إعلانان' : `${plan.ads} إعلانات`;
+  const days = plan.days === 1 ? 'يوم' : plan.days === 2 ? 'يومين' : `${plan.days} أيام`;
+  return `${ads} كل ${days} (${plan.days * 24} ساعة)`;
+}
+
+/** نافذة منزلقة: «ads» إعلاناً خلال آخر «days» يوماً. nextAt = متى يُتاح الإعلان التالي إن استُنفد العدد. */
+export function freePlanUsage(plan: Pick<FreePlan, 'ads' | 'days'>, publishedAt: Date[], now = new Date()): { used: number; remaining: number; nextAt: Date | null } {
+  const windowMs = plan.days * 86400000;
+  const recent = publishedAt.map((d) => d.getTime()).filter((t) => t > now.getTime() - windowMs && t <= now.getTime()).sort((a, b) => b - a);
+  const remaining = Math.max(0, plan.ads - recent.length);
+  // يُتاح مكان حين يخرج من النافذة الإعلان رقم «ads» من الأحدث.
+  return { used: recent.length, remaining, nextAt: remaining > 0 ? null : new Date(recent[plan.ads - 1] + windowMs) };
+}
+
+async function activeSubscriptionPackage(userId: number): Promise<Package | null> {
   await ensure();
   const rows = await prisma.$queryRawUnsafe<{ package_id: number; expires_at: Date | null }[]>(
     `SELECT package_id, expires_at FROM user_packages WHERE user_id = ?`, userId,
@@ -158,7 +204,47 @@ export async function getUserPackage(userId: number): Promise<Package> {
     const p = await getPackage(sub.package_id);
     if (p && p.active) return p;
   }
-  return getDefaultPackage();
+  return null;
+}
+
+export type PostingAccess =
+  | { kind: 'staff' }
+  | { kind: 'subscribed'; pkg: Package }
+  | { kind: 'free'; plan: FreePlan; used: number; remaining: number; nextAt: Date | null }
+  | { kind: 'needsub' };
+
+/**
+ * هل يحق للعضو نشر إعلان في تربح الآن؟ مشترك بباقة (مدفوعة أو ممنوحة من الإدارة) ⇒ حدود باقته.
+ * بلا اشتراك ⇒ الباقة المجانية إن كانت مفعّلة، وإلا لا نشر حتى يشترك. المشرف لا يُقيَّد.
+ * لا يخص النشر داخل المتجر (يحكمه اشتراك المتجر).
+ */
+export async function getPostingAccess(userId: number): Promise<PostingAccess> {
+  const pkg = await activeSubscriptionPackage(userId);
+  if (pkg) return { kind: 'subscribed', pkg };
+  const user = await prisma.users.findUnique({ where: { id: BigInt(userId) }, select: { is_admin: true } }).catch(() => null);
+  if (Number(user?.is_admin) === 1) return { kind: 'staff' };
+  const plan = await getFreePlan();
+  if (!plan.on) return { kind: 'needsub' };
+  await ensureSchema();
+  const since = new Date(Date.now() - plan.days * 86400000);
+  const rows = await prisma.ad_publish_log.findMany({
+    where: { user_id: BigInt(userId), created_at: { gt: since } }, select: { created_at: true }, orderBy: { created_at: 'desc' }, take: 1000,
+  });
+  const usage = freePlanUsage(plan, rows.map((r) => r.created_at).filter((d): d is Date => !!d));
+  return { kind: 'free', plan, ...usage };
+}
+
+/**
+ * The effective package for a member: their active subscription. Without one the
+ * member is on the free plan, whose only limit is the «N ads per D days» rule in
+ * getPostingAccess — a paid package marked default no longer lends its perks for free.
+ * Ad lifetime still follows the default package so existing ads keep their visibility.
+ */
+export async function getUserPackage(userId: number): Promise<Package> {
+  const sub = await activeSubscriptionPackage(userId);
+  if (sub) return sub;
+  const def = await getDefaultPackage();
+  return { ...FREE_FALLBACK, adDays: def.adDays, durationDays: def.durationDays };
 }
 
 /** Bulk map of user_id -> assigned package_id (for the admin list). */

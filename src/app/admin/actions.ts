@@ -178,6 +178,20 @@ function readPackageForm(formData: FormData) {
   };
 }
 
+/** الباقة المجانية الافتراضية: مفعّلة/غير مفعّلة، وعدد الإعلانات كل عدد من الأيام. */
+export async function saveFreePlanAction(formData: FormData) {
+  const session = await requireAccess('packages', 'edit');
+  const { saveFreePlan, getFreePlan, clampFreePlan } = await import('@/lib/packages');
+  const before = await getFreePlan();
+  const plan = clampFreePlan(formData.get('freeOn') !== null, formData.get('freeAds'), formData.get('freeDays'));
+  await saveFreePlan(plan);
+  await logAdmin(session.uid, 'الباقة المجانية', plan.on ? 'مفعّلة' : 'غير مفعّلة',
+    `${plan.ads} إعلان كل ${plan.days} يوم (السابق: ${before.on ? 'مفعّلة' : 'غير مفعّلة'}، ${before.ads} كل ${before.days})`);
+  revalidatePath('/admin/revenue');
+  revalidatePath('/packages');
+  redirect('/admin/revenue?tab=packages&saved=free#free-plan');
+}
+
 export async function createPackageAction(formData: FormData) {
   await requireAccess('packages', 'create');
   await createPackage(readPackageForm(formData));

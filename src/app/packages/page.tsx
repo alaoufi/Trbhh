@@ -1,6 +1,6 @@
 import { Crown, Check, Megaphone, Clock, Star, Sparkles } from 'lucide-react';
 import Link from 'next/link';
-import { getPackages } from '@/lib/packages';
+import { getPackages, getFreePlan, freePlanLabel } from '@/lib/packages';
 import { getSession } from '@/lib/auth';
 import { buyMemberPackageAction } from '@/app/account/actions';
 
@@ -14,7 +14,7 @@ function tierStyle(tier: string) {
 }
 
 export default async function PackagesPage({ searchParams }: { searchParams: Promise<{ success?: string; error?: string; reason?: string }> }) {
-  const [packages, session, query] = await Promise.all([getPackages(true), getSession(), searchParams]);
+  const [packages, session, query, free] = await Promise.all([getPackages(true), getSession(), searchParams, getFreePlan()]);
   const paidPackages = packages.filter((p) => p.price > 0);
   return (
     <div className="space-y-5">
@@ -26,6 +26,12 @@ export default async function PackagesPage({ searchParams }: { searchParams: Pro
       {query.success === '1' && <p className="rounded-xl border border-emerald-300 bg-emerald-50 p-3 text-sm font-bold text-emerald-800">تم الاشتراك وتفعيل الباقة على حسابك.</p>}
       {query.error === 'needcredit' && <p className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm font-bold text-amber-900">رصيدك لا يكفي لهذه الباقة. اشحن رصيدك ثم اشترك بالباقة المناسبة لك.</p>}
       {query.reason === 'limit' && <p className="rounded-xl border border-primary/30 bg-primary/5 p-3 text-sm font-bold text-primary">وصلت للحد اليومي. اشترك الآن في باقة أعلى لتواصل النشر.</p>}
+
+      <p className={`rounded-xl border p-3 text-sm ${free.on ? 'border-emerald-300 bg-emerald-50 text-emerald-900' : 'border-amber-300 bg-amber-50 text-amber-900'}`}>
+        {free.on
+          ? <>🎁 <b>الباقة المجانية:</b> {freePlanLabel(free)} بلا اشتراك. للنشر أكثر اختر إحدى الباقات.</>
+          : <>إضافة الإعلانات في تربح تحتاج اشتراكاً في إحدى الباقات التالية.</>}
+      </p>
 
       {packages.length === 0 && <p className="py-10 text-center text-muted-foreground">لا توجد باقات متاحة حالياً.</p>}
 

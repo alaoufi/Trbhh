@@ -9,11 +9,11 @@ import { toInt } from '@/lib/utils';
 import { getRevenueSummary, getMemberLedger, listSiteExpenses, listTxns, getBalance, getMonthlyBudget } from '@/lib/wallet';
 import { getStoreSubPricing, getStoreSubReminderConfig, getServicePricing, getTopupAccounts, getTopupPromo, getVerifyGift, getTrbhhShowPricing, getAdExtras, getStorePlusPricing, getLeadConfig, getAuctionConfig, getUrgentPrices, getTopupCampaigns, getActiveTopupCampaign, topupCampaignsHealth, campaignState, DURATIONS, SERVICE_LABELS, servicePriceKey, getAdRestoreFee, getPlatformAdLifecycleConfig, type PaidService } from '@/lib/settings';
 import { pointsEnabled, getPointsConfig, referralEnabled, getReferralReward, getWelcomeCredit } from '@/lib/points';
-import { getPackages, type Package } from '@/lib/packages';
+import { getPackages, getFreePlan, freePlanLabel, type Package } from '@/lib/packages';
 import { getPromoPackages, type PromoPackage } from '@/lib/promos';
 import {
   saveRevenueAction, addSiteExpenseAction, deleteSiteExpenseAction, addTopupAccountAction, deleteTopupAccountAction, addTopupCampaignAction, deleteTopupCampaignAction,
-  createPackageAction, updatePackageAction, deletePackageAction, createPromoPackageAction, updatePromoPackageAction, deletePromoPackageAction,
+  createPackageAction, saveFreePlanAction, updatePackageAction, deletePackageAction, createPromoPackageAction, updatePromoPackageAction, deletePromoPackageAction,
   createMemberServiceOrderAction, cancelPendingMemberServiceOrderAdminAction,
 } from '../actions';
 import { ConfirmSubmit } from '@/components/confirm-submit';
@@ -933,7 +933,7 @@ function PackageFields({ p }: { p?: Package }) {
         <PkgField label="الترتيب" name="sort" defaultValue={p?.sort} />
       </div>
       <div className="flex flex-wrap items-center gap-4 pt-1">
-        <label className="flex items-center gap-1.5 text-xs"><input type="checkbox" name="isDefault" defaultChecked={p?.isDefault} /> الباقة الافتراضية للأعضاء</label>
+        <label className="flex items-center gap-1.5 text-xs"><input type="checkbox" name="isDefault" defaultChecked={p?.isDefault} /> افتراضية لمدة بقاء إعلانات غير المشتركين فقط</label>
         <label className="flex items-center gap-1.5 text-xs"><input type="checkbox" name="active" defaultChecked={p ? p.active : true} /> مُفعّلة</label>
       </div>
     </>
@@ -942,10 +942,28 @@ function PackageFields({ p }: { p?: Package }) {
 
 async function PackagesSection({ saved, tab }: { saved?: string; tab: string }) {
   const packages = await getPackages();
+  const free = await getFreePlan();
   return (
     <div id="packages" className="card-3d scroll-mt-20 space-y-4 rounded-2xl p-4">
       <div className="flex items-center gap-2 font-bold text-primary"><Crown className="h-5 w-5" /> باقات عدد الإعلانات ({packages.length})</div>
       <p className="text-[11px] text-muted-foreground">لكل باقة: السعر (0 = مجانية)، عدد الإعلانات المسموح بها يومياً، الفارق الزمني بالساعات بين إعلان وآخر، وباقات التميز (كم إعلاناً يُثبّت بالأعلى وكم يوماً يبقى، ذهبي أو فضي).</p>
+
+      <div id="free-plan" className="scroll-mt-20 space-y-2 rounded-xl border-2 border-emerald-300 bg-emerald-50 p-3">
+        <div className="font-bold text-emerald-900">🎁 الباقة المجانية الافتراضية (لمن لا اشتراك له)</div>
+        <p className="text-[11px] leading-5 text-emerald-900">لا نشر في تربح بلا باقة. إن كانت المجانية <b>مفعّلة</b> ينشر غير المشترك بالعدد المحدد هنا فقط؛ وإن كانت <b>غير مفعّلة</b> فلا ينشر أحد إلا باشتراك في باقة مدفوعة. الإعلانات المنشورة سابقاً لا تتأثر، والنشر داخل المتاجر يحكمه اشتراك المتجر.</p>
+        {saved === 'free' && <p className="rounded-lg bg-white p-2 text-xs font-bold text-emerald-800">✓ تم الحفظ.</p>}
+        <AccessBoundary module={'packages'} action={'edit'}><form action={saveFreePlanAction} className="space-y-2">
+          <label className="flex items-center gap-2 text-sm font-bold"><input type="checkbox" name="freeOn" defaultChecked={free.on} className="h-4 w-4 accent-primary" /> الإضافة المجانية مفعّلة</label>
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            <input type="number" name="freeAds" min={1} max={1000} defaultValue={free.ads} className="w-20 rounded-lg border px-2 py-1.5 text-center" aria-label="عدد الإعلانات" />
+            <span>إعلان كل</span>
+            <input type="number" name="freeDays" min={1} max={365} defaultValue={free.days} className="w-20 rounded-lg border px-2 py-1.5 text-center" aria-label="عدد الأيام" />
+            <span>يوم</span>
+          </div>
+          <p className="text-[11px] text-emerald-900">الحالي: {free.on ? <b>{freePlanLabel(free)}</b> : <b>غير مفعّلة — النشر بالباقات المدفوعة فقط</b>}. مثال: 1 كل 2 = إعلان واحد خلال 48 ساعة.</p>
+          <button className="btn-3d rounded-lg bg-primary px-4 py-2 text-sm font-bold text-white">حفظ الباقة المجانية</button>
+        </form></AccessBoundary>
+      </div>
 
       <Collapse summary={<span className="text-primary">➕ إضافة باقة جديدة</span>} className="bg-primary/5">
         <AccessBoundary module={'packages'} action={'create'}><form action={createPackageAction} className="space-y-2">

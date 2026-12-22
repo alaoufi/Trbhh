@@ -34,7 +34,16 @@ export default async function NewAdPage({ searchParams }: { searchParams: Promis
     ? !(await import('@/lib/identity-plans').then((m) => m.getMemberIdentitySub(session.uid)).then((s) => s.active).catch(() => true))
     : false;
   const identityBlockText = identityBlocked ? `الهوية «${active?.name || ''}» هوية إضافية تحتاج اشتراكاً سارياً في باقة الهويات. اشترك من «حسابي ← الهويات» (تُخصم من رصيدك)، أو بدّل للحساب الرئيسي من الشريط أعلى الصفحة، فالنشر به مجاني.` : '';
-  const quota = !publishingAsStore
+  // الباقة التي ينشر بها العضو في تربح: اشتراكه، أو المجانية (عدد كل عدد أيام)، أو لا شيء — تُعرض قبل النموذج.
+  const access = !publishingAsStore
+    ? await import('@/lib/packages').then((m) => m.getPostingAccess(session.uid)).catch(() => null)
+    : null;
+  const freeLabel = access?.kind === 'free' ? await import('@/lib/packages').then((m) => m.freePlanLabel(access.plan)) : '';
+  const postingBlocked = access?.kind === 'needsub' || (access?.kind === 'free' && access.remaining === 0);
+  const nextFreeAt = access?.kind === 'free' && access.nextAt
+    ? new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn', { timeZone: 'Asia/Riyadh', weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' }).format(access.nextAt)
+    : '';
+  const quota = !publishingAsStore && access?.kind === 'subscribed'
     ? await import('@/lib/packages').then(async (m) => m.adQuota((await m.getUserPackage(session.uid)).adsPerDay, await m.countAdsToday(session.uid))).catch(() => null)
     : null;
   const [countries, cities, areas, user] = await Promise.all([
@@ -135,6 +144,36 @@ export default async function NewAdPage({ searchParams }: { searchParams: Promis
         </div>
       )}
 
+      {access?.kind === 'subscribed' && (
+        <p className="rounded-xl border border-emerald-300 bg-emerald-50 p-2.5 text-sm">👑 باقتك الحالية: <b>{access.pkg.name}</b></p>
+      )}
+      {access?.kind === 'free' && access.remaining > 0 && (
+        <div className="rounded-2xl border-2 border-primary/25 bg-primary/5 p-3 text-sm">
+          <div className="font-extrabold text-primary">🎁 أنت على الباقة المجانية</div>
+          <p className="mt-1">المسموح: <b>{freeLabel}</b>. المتبقي لك الآن: <b>{access.remaining}</b> من <b>{access.plan.ads}</b>.</p>
+          <p className="mt-1 text-xs text-muted-foreground">تريد إعلانات أكثر؟ <Link href="/packages" className="font-bold text-primary underline">اشترك في باقة</Link>.</p>
+        </div>
+      )}
+      {postingBlocked && (
+        <div role="alert" className="rounded-2xl border-2 border-red-400 bg-red-50 p-4 text-right text-sm text-red-900">
+          <b className="block text-base">لا يمكنك إضافة إعلان الآن</b>
+          {access?.kind === 'needsub' ? (
+            <p className="mt-1 font-bold leading-6">إضافة الإعلانات في تربح تحتاج اشتراكاً في إحدى الباقات. اشترك ثم أضف إعلانك مباشرة.</p>
+          ) : (
+            <p className="mt-1 font-bold leading-6">
+              الباقة المجانية تسمح بـ{freeLabel}، وقد استخدمتها كاملة.
+              {nextFreeAt && <> إعلانك المجاني التالي متاح: <span className="whitespace-nowrap">{nextFreeAt}</span>.</>}
+              {' '}للنشر الآن اشترك في باقة.
+            </p>
+          )}
+          <p className="mt-2 rounded-xl bg-white/80 p-2 text-slate-700">رصيدك الحالي: <b className="text-emerald-700">{balance.toFixed(2)} ر.س</b></p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Link href="/packages" className="rounded-lg bg-primary px-4 py-2 text-sm font-extrabold text-white">عرض الباقات والاشتراك</Link>
+            <Link href="/account/wallet#topup" className="rounded-lg border-2 border-primary/40 bg-white px-4 py-2 text-sm font-extrabold text-primary">اشحن رصيدك</Link>
+          </div>
+        </div>
+      )}
+
       {!publishingAsStore && quota && (
         <div className={`rounded-2xl border-2 p-3 text-sm ${quota.unlimited ? 'border-emerald-300 bg-emerald-50' : quota.remaining === 0 ? 'border-red-300 bg-red-50' : 'border-primary/25 bg-primary/5'}`}>
           <div className="font-extrabold text-primary">📊 رصيد إعلاناتك اليوم</div>
@@ -155,7 +194,7 @@ export default async function NewAdPage({ searchParams }: { searchParams: Promis
           </span>
         </div>
       )}
-      <AdForm
+      {!postingBlocked && <AdForm
         blockReason={identityBlockText}
         repeatGuard={await adRepeatGuardOn()}
         maxImages={await getAdMaxImages()}
@@ -185,7 +224,7 @@ export default async function NewAdPage({ searchParams }: { searchParams: Promis
         gapWait={wait}
         blockCat={cat}
         banned={banned === '1'}
-      />
+      />}
     </div>
   );
 }

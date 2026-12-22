@@ -5,6 +5,7 @@ import { getSession } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { getCountries, getCities, getAreas } from '@/lib/data';
 import { AdForm } from '@/components/ad-form';
+import { FreeAdCountdown, remainingLabel } from '@/components/free-ad-countdown';
 import { getCategoryFormConfig } from '@/lib/ad-categories/service';
 import { getSettingBool, SETTING_ADS_APPROVAL } from '@/lib/settings';
 import { createAdAction } from '../actions';
@@ -162,8 +163,13 @@ export default async function NewAdPage({ searchParams }: { searchParams: Promis
           ) : (
             <p className="mt-1 font-bold leading-6">
               الباقة المجانية تسمح بـ{freeLabel}، وقد استخدمتها كاملة.
-              {nextFreeAt && <> إعلانك المجاني التالي متاح: <span className="whitespace-nowrap">{nextFreeAt}</span>.</>}
               {' '}للنشر الآن اشترك في باقة.
+            </p>
+          )}
+          {access?.kind === 'free' && access.nextAt && (
+            <p className="mt-2 rounded-xl border-2 border-red-300 bg-white p-3 text-center leading-7 text-red-900">
+              ⏳ باقي على إعلانك المجاني التالي: <FreeAdCountdown at={access.nextAt.getTime()} initial={remainingLabel(access.nextAt.getTime() - Date.now())} />
+              <span className="block text-xs text-slate-600">يُفتح لك نموذج الإضافة تلقائياً {nextFreeAt}.</span>
             </p>
           )}
           <p className="mt-2 rounded-xl bg-white/80 p-2 text-slate-700">رصيدك الحالي: <b className="text-emerald-700">{balance.toFixed(2)} ر.س</b></p>

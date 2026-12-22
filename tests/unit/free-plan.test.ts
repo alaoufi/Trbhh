@@ -38,3 +38,14 @@ describe('الباقة المجانية: عدد إعلانات كل عدد أي�
     expect(freePlanLabel({ ads: 2, days: 1 })).toBe('إعلانان كل يوم (24 ساعة)');
   });
 });
+
+import { remainingLabel } from '@/components/free-ad-countdown';
+describe('المدة المتبقية للإعلان المجاني التالي', () => {
+  it('ساعات ودقائق بصيغة عربية', () => {
+    expect(remainingLabel(5 * 3600_000 + 12 * 60_000)).toBe('5 ساعات و12 دقيقة');
+    expect(remainingLabel(47 * 3600_000)).toBe('47 ساعة');
+    expect(remainingLabel(3600_000 + 60_000)).toBe('ساعة واحدة ودقيقة واحدة');
+    expect(remainingLabel(20_000)).toBe('دقيقة واحدة');
+    expect(remainingLabel(2 * 3600_000 + 2 * 60_000)).toBe('ساعتان ودقيقتان');
+  });
+});

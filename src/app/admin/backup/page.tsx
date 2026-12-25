@@ -4,7 +4,7 @@ import { requireAdminPage } from '@/lib/access-control/guards';
 import { DatabaseBackup, Download, Trash2, AlertTriangle, ShieldAlert, Check, HardDriveDownload, RotateCcw, CloudUpload, Lock, Clock } from 'lucide-react';
 import { hasAction } from '@/lib/roles';
 import { listBackups } from '@/lib/backup';
-import { cloudBackupsEnabled, cloudBackupStatus, cloudRestoreStatus, listCloudBackups, RESTORE_PHRASE, type CloudBackup } from '@/lib/cloud-backup';
+import { backupCheck, uploadState, cloudBackupsEnabled, cloudBackupStatus, cloudRestoreStatus, listCloudBackups, RESTORE_PHRASE, type CloudBackup } from '@/lib/cloud-backup';
 import { Button } from '@/components/ui/button';
 import { ConfirmSubmit } from '@/components/confirm-submit';
 import { SubmitOverlay } from '@/components/submit-overlay';
@@ -46,6 +46,7 @@ function describeBackup(b: CloudBackup): string[] {
 export default async function BackupPage({ searchParams }: { searchParams: Promise<{ done?: string; error?: string; name?: string; safety?: string }> }) {
   const session = await requireAdminPage('/admin/backup');
   const cloudOn = cloudBackupsEnabled();
+  const check = await backupCheck();
   const [{ done, error, name, safety }, backups, cloud, cloudStatus, restoreStatus, canAdd, canRestore, canDelete] = await Promise.all([
     searchParams,
     listBackups(),
@@ -81,6 +82,14 @@ export default async function BackupPage({ searchParams }: { searchParams: Promi
       {done === 'cloudrestore' && <Banner ok>سُجّل طلب الاسترجاع. يبدأ خلال دقيقة: تؤخذ نسخة أمان من الحالة الحالية أولاً، ثم يتوقف الموقع دقيقة أو دقيقتين أثناء الاسترجاع ويعود تلقائياً. حدّث الصفحة بعد ثلاث دقائق لرؤية النتيجة.</Banner>}
       {done === 'cloudpending' && <Banner ok>يوجد طلب نسخة قيد التنفيذ بالفعل — انتظر اكتماله.</Banner>}
       {error && <Banner>{decodeURIComponent(error)}</Banner>}
+
+      {/* الفحص الآلي: هل رُفعت النسخة اليومية فعلاً إلى R2؟ */}
+      <div role={check.ok === false ? 'alert' : 'status'} className={`rounded-2xl border-2 p-3 text-sm ${check.ok ? 'border-emerald-300 bg-emerald-50 text-emerald-900' : check.ok === false ? 'border-red-400 bg-red-50 text-red-900' : 'border-slate-300 bg-slate-50 text-slate-700'}`}>
+        <b className="block">{check.ok ? '✅ الفحص الآلي: النسخة اليومية مرفوعة إلى المخزن' : check.ok === false ? '⛔ تنبيه: النسخة اليومية لم تُرفع إلى المخزن' : '⏳ الفحص الآلي لم يعمل بعد (يبدأ خلال دقيقتين من تشغيل الموقع)'}</b>
+        {check.ok === false && <span className="mt-0.5 block text-xs font-bold">السبب: {check.reason}</span>}
+        {check.at && <span className="mt-0.5 block text-xs font-bold">آخر نسخة ناجحة: {check.lastGoodAt ? `${fmtIso(check.lastGoodAt)} · ${fmtSize(check.lastGoodBytes)}` : 'لا توجد'}</span>}
+        {check.at && <span className="mt-0.5 block text-[11px] opacity-80">آخر فحص: {fmtIso(check.at)} · يعمل كل ساعة ويقرأ المخزن نفسه، وينبّه المشرفين بالجرس والتنبيه الفوري عند الفشل.</span>}
+      </div>
 
       {/* النسخ الكاملة المشفّرة في المخزن السحابي */}
       {cloudOn && cloudStatus && (
@@ -119,6 +128,9 @@ export default async function BackupPage({ searchParams }: { searchParams: Promi
                 <div className="min-w-0 space-y-1">
                   <div className="text-sm font-extrabold text-primary">{fmtIso(b.manifest?.createdAt || b.lastModified)} <span className="font-bold text-muted-foreground">· {fmtSize(b.size)}</span></div>
                   <ul className="space-y-0.5 text-xs font-bold text-muted-foreground">{describeBackup(b).map((line) => <li key={line}>• {line}</li>)}</ul>
+                  {(() => { const st = uploadState(b, !!b.manifest); return (
+                    <div className={`inline-block rounded-full px-2 py-0.5 text-[11px] font-extrabold ${st.ok ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'}`}>الرفع إلى R2: {st.ok ? '✓' : '✗'} {st.label} · {fmtIso(b.lastModified)}</div>
+                  ); })()}
                   <div className="truncate text-[11px] text-muted-foreground" dir="ltr">{b.name}</div>
                 </div>
                 <AccessBoundary module="backup" action="export"><a

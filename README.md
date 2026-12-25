@@ -1,6 +1,6 @@
 # تربح | Trbhh — منصة الإعلانات المبوبة والأعمال التجارية B2B
 
-نسخة حديثة ومتطورة من منصة [تربح](https://trbhh.com) مبنية بـ **Next.js 15** و **TypeScript**
+نسخة حديثة ومتطورة من منصة [تربح](https://trbhh.sa) مبنية بـ **Next.js 15** و **TypeScript**
 و **Prisma** على **MySQL**، ومهيّأة للنشر على **Hostinger VPS** عبر Docker.
 
 المنصة **ليست وسيطاً مالياً** — دورها عرض الإعلانات وربط الأطراف فقط، وكل تعامل أو دفع يتم
@@ -75,11 +75,13 @@ cp .env.example .env && nano .env          # املأ القيم الحقيقي�
 openssl rand -hex 32                        # ضعه في AUTH_SECRET
 
 bash scripts/deploy.sh                      # يبني ويشغّل كل شيء
-bash scripts/init-ssl.sh trbhh.com admin@trbhh.com   # شهادة SSL مجانية
+bash scripts/init-ssl.sh trbhh.sa <بريدك>   # شهادة SSL مجانية
 ```
 
-> **بعد الإعداد الأول:** كل دفع (`git push`) لفرع التطوير يُنشر تلقائياً على هذا الخادم عبر
-> GitHub Actions (`.github/workflows/deploy.yml`) — بلا حاجة لتكرار الخطوات أعلاه يدوياً.
+> **النطاق المعتمد:** `trbhh.sa` (القديم `trbhh.com` يحوَّل إليه). **النشر الحالي:** فرع التطوير
+> `claude/hostinger-vps-project-amw8vb` يُنشر على الخادم بمهمة مجدولة فيه (`deploy/edge-server/auto-deploy.sh`)
+> بعد نجاح فحوص GitHub لذلك الالتزام. سير `.github/workflows/deploy.yml` يدوي التشغيل فقط ولا يعمل عند الدفع.
+> رقم الإصدار الحي: `https://trbhh.sa/api/version`.
 > التفاصيل الكاملة (الأسرار المطلوبة، النشر اليدوي البديل) في `دليل-المطور.md` § 5.
 
 ### النسخ الاحتياطي اليومي

@@ -21,6 +21,8 @@ export async function register() {
     } catch (e) {
       console.error('[seed-fields] failed at boot:', e);
     }
+    // فحص آلي كل ساعة أن النسخة اليومية رُفعت فعلاً إلى R2، مع تنبيه المشرفين عند غيابها.
+    try { (await import('@/lib/cloud-backup')).startBackupCheckTimer(); } catch (e) { console.error('[backup-check] failed to start:', e); }
   }
 }
 

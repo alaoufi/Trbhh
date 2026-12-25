@@ -7,6 +7,8 @@ import { listBackups } from '@/lib/backup';
 import { cloudBackupsEnabled, cloudBackupStatus, cloudRestoreStatus, listCloudBackups, RESTORE_PHRASE, type CloudBackup } from '@/lib/cloud-backup';
 import { Button } from '@/components/ui/button';
 import { ConfirmSubmit } from '@/components/confirm-submit';
+import { SubmitOverlay } from '@/components/submit-overlay';
+import { BackupSubmit } from './backup-submit';
 import { createBackupAction, deleteBackupAction, restoreBackupAction, requestCloudBackupAction, requestCloudRestoreAction } from '../actions';
 
 export const dynamic = 'force-dynamic';
@@ -63,7 +65,12 @@ export default async function BackupPage({ searchParams }: { searchParams: Promi
       </div>
 
       {/* status banners */}
-      {done === 'backup' && <Banner ok>تم إنشاء نسخة احتياطية جديدة{name ? `: ${name}` : ''}.</Banner>}
+      {done === 'backup' && (() => {
+        const made = backups.find((b) => b.name === name);
+        return made
+          ? <Banner ok>✅ اكتملت النسخة الاحتياطية: {made.name} · الحجم {made.sizeMB} ميغابايت · {fmtDate(made.mtime)}. عدد النسخ المحفوظة الآن: {backups.length}. نزّلها لجهازك من القائمة بالأسفل.</Banner>
+          : <Banner>انتهى الطلب لكن ملف النسخة غير موجود في القائمة — النسخة لم تُحفظ. أعد المحاولة أو راجع «سجل الأخطاء التقنية».</Banner>;
+      })()}
       {done === 'deleted' && <Banner ok>تم حذف النسخة الاحتياطية.</Banner>}
       {done === 'restore' && (
         <Banner ok>
@@ -171,7 +178,9 @@ export default async function BackupPage({ searchParams }: { searchParams: Promi
           </p>
           {canAdd ? (
             <AccessBoundary module={'backup'} action={'create'}><form action={createBackupAction}>
-              <Button className="gap-2"><HardDriveDownload className="h-4 w-4" /> إنشاء نسخة احتياطية الآن</Button>
+              <SubmitOverlay label="جارٍ أخذ النسخة الاحتياطية…" />
+              <BackupSubmit />
+              <p className="mt-2 text-xs font-bold text-muted-foreground">بعد الضغط يظهر عدّاد بالثواني حتى تكتمل النسخة (عادةً أقل من دقيقة)، ثم رسالة اكتمال باسمها وحجمها.</p>
             </form></AccessBoundary>
           ) : (
             <p className="text-xs font-bold text-muted-foreground">لا تملك صلاحية إنشاء نسخة.</p>

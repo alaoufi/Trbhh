@@ -76,7 +76,15 @@ export async function createBackup(prefix = 'backup'): Promise<string> {
   const safePrefix = /^[A-Za-z0-9_\-]+$/.test(prefix) ? prefix : 'backup';
   const name = `${safePrefix}_${stamp()}.sql`;
   const file = path.join(dir, name);
+  // فتح الملف أولاً: مجلد غير قابل للكتابة يعطي رسالة واضحة بدل فشل صامت.
   const out = createWriteStream(file);
+  const written = new Promise<void>((resolve, reject) => { out.on('finish', resolve); out.on('error', reject); });
+  written.catch(() => {});
+  try {
+    await new Promise<void>((resolve, reject) => { out.once('open', () => resolve()); out.once('error', reject); });
+  } catch (e) {
+    throw new Error(`تعذّر إنشاء ملف النسخة في مجلد التخزين (${(e as NodeJS.ErrnoException).code || 'خطأ كتابة'})`);
+  }
   try {
     await run(
       'mysqldump',
@@ -88,9 +96,14 @@ export async function createBackup(prefix = 'backup'): Promise<string> {
       conn,
       { stdout: out },
     );
+    await written;
+    // نسخة مكتملة فعلاً: الملف موجود وفيه بيانات، لا مجرد انتهاء الأمر.
+    const size = (await stat(file)).size;
+    if (size < 1000) throw new Error('النسخة خرجت فارغة — لم تُحفظ');
   } catch (e) {
+    out.destroy();
     await unlink(file).catch(() => {});
-    throw e;
+    throw e instanceof Error && e.message ? e : new Error('تعذّرت كتابة ملف النسخة');
   }
   return name;
 }

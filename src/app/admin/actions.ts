@@ -1064,7 +1064,10 @@ export async function createBackupAction() {
     const name = await createBackup();
     dest = `/admin/backup?done=backup&name=${encodeURIComponent(name)}`;
   } catch (e) {
-    dest = errUrl(e instanceof Error ? e.message : 'فشل إنشاء النسخة');
+    const message = e instanceof Error ? e.message : 'فشل إنشاء النسخة';
+    const { logClientError } = await import('@/lib/error-log');
+    await logClientError({ message: `فشل إنشاء نسخة احتياطية: ${message}`, url: '/admin/backup' });
+    dest = errUrl(`لم تُنشأ النسخة: ${message}`);
   }
   revalidatePath('/admin/backup');
   redirect(dest);
